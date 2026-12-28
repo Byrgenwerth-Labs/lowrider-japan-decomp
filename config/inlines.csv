@@ -1,0 +1,10 @@
+header,name,first,last
+baselib/sysv/sg.h,SG_getAnimNum,136,137
+baselib/sysv/sg.h,SG_getAnimFile,140,141
+baselib/util/mathu.h,vecDistance,73,76
+baselib/util/mathu.h,vecLength,73,73
+baselib/util/quaternion.h,qtRotateX,151,151
+baselib/util/quaternion.h,qtRotateY,156,156
+baselib/util/quaternion.h,qtFromXYZ,190,190
+baselib/util/quaternion.h,qtFromYXZ,194,194
+baselib/util/quaternion.h,qtRotateVector,218,219

@@ -1,0 +1,4 @@
+file,function,name,address,evidence
+prog/1test/1strmode.c,Mode_InitEnddemo,CTBL,0x002D7400,"the symbol table has it as CTBL.1, and only this function reads it. The debug info leaves out blocks inside of some loops, and what is declared in them"
+prog/1test/1carbody.c,SquarePosition2AverageNormal,tbl,0x00582AB0,"the symbol table has it as tbl.2, and only this function reads it. The debug info leaves out blocks inside of some loops, and what is declared in them"
+prog/1test/1test.c,ExTestControl,HLIST,0x002E40F0,"the symbol table has it as HLIST.3, and only this function reads it. The debug info leaves out blocks inside of some loops, and what is declared in them"

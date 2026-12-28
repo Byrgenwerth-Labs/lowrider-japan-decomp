@@ -1,0 +1,15 @@
+header,line,name,prototype,copies,size,address
+prog/1test/1sndnum.inc,8,GetArcadeHopStreamNum,int GetArcadeHopStreamNum(void),1,92,0x00215FA8
+prog/1test/1sndnum.inc,30,GetArcadeDanceStreamNum,int GetArcadeDanceStreamNum(void),1,92,0x00216008
+prog/1test/1sndnum.inc,52,GetArcadeRadicalStreamNum,int GetArcadeRadicalStreamNum(void),1,92,0x00216068
+prog/1test/1sndnum.inc,74,GetArcadeUnlimitedStreamNum,int GetArcadeUnlimitedStreamNum(void),1,92,0x002160C8
+prog/1test/1sndnum.inc,96,GetArcadeStreamNum,int GetArcadeStreamNum(void),1,144,0x00216128
+prog/1test/1sndnum.inc,118,GetScenarioStreetStreamNum,int GetScenarioStreetStreamNum(void),1,88,0x002161B8
+prog/1test/1sndnum.inc,139,GetScenarioHopStreamNum,int GetScenarioHopStreamNum(void),1,88,0x00216210
+prog/1test/1sndnum.inc,160,GetScenarioDanceStreamNum,int GetScenarioDanceStreamNum(void),1,88,0x00216268
+prog/1test/1sndnum.inc,181,GetScenarioEventStreamNum,int GetScenarioEventStreamNum(void),1,128,0x002162C0
+prog/1test/1sndnum.inc,254,GetScenarioStreamNum,int GetScenarioStreamNum(void),1,144,0x00216340
+prog/1test/1sndnum.inc,276,GetGameStreamNum,int GetGameStreamNum(void),1,48,0x002163D0
+prog/1test/1sndnum.inc,289,PlayGameStreamAuto,void PlayGameStreamAuto(void),1,44,0x00216400
+prog/menu/cursor.inc,19,EvCursor,void EvCursor(StEvCursor *ev),1,288,0x00249E68
+prog/menu/cursor.inc,47,ReqCursor,"void ReqCursor(StTexture *tex, int xx, int yy, float ax)",1,128,0x00249F88

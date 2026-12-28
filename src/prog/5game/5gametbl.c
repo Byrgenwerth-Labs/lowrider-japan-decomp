@@ -1,0 +1,2265 @@
+// 5gametbl.c -- the rounds of the hopping and dancing games: which car, course, music and dance steps each stage has, and how the ones that are
+// left to chance are drawn
+
+#include "common.h"
+
+static void CreateRandomCourse(int stage);
+static int CheckCarRanking(int carID);
+static int CheckCarRanking_HopGame(int carID);
+static int *CalculateRandomCar_DanceGame(int carID);
+static int *CalculateRandomCar_HopGame(int carID);
+static int *CalculateRandomCar_NormalGame(int carID);
+static StLevelData *Choice_ScenarioTableData_BobEvent(int gameMode, int gamePlay, int area, int stage);
+static StLevelData *Choice_ScenarioTableData(int gameMode, int gamePlay, int area, int stage);
+// A round is the time at which it ends, in pictures since the start of the stage, and the step that it asks for. The last one asks for nothing.
+StLevelData area0_level1_table = {
+    GT_CONTENTS_BGM_HALL2, 0, 0, GT_CONTENTS_CAR_D_21, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 0, 0, 0, GT_CONTENTS_COURSE_SUNDAY_STREET, 0, 0, {
+        { 1800, PERF_DANCEEVENT_NONE }
+    }
+};
+StLevelData area0_level2_table = {
+    GT_CONTENTS_BGM_HALL2, 0, 0, GT_CONTENTS_CAR_D_21, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 2, 0, 0, GT_CONTENTS_COURSE_SUNDAY_FORUM1, 0, 1, {
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area1_level1_table = {
+    GT_CONTENTS_BGM_HALL2, 1, 0, GT_CONTENTS_CAR_IMP58, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 1, 0, 0, GT_CONTENTS_COURSE_SUNDAY_STREET, 0, 0, {
+        { 1800, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area1_level2_table = {
+    GT_CONTENTS_BGM_HALL2, 1, 0, GT_CONTENTS_CAR_IMP63, 1, 0, 9,
+    4000, 1, 0, 0, GT_CONTENTS_COURSE_SUNDAY_FORUM1, 0, 1, {
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area1_level3_table = {
+    GT_CONTENTS_BGM_HALL2, 1, 0, GT_CONTENTS_CAR_MONTE, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    6000, 1, 0, 0, GT_CONTENTS_COURSE_SUNDAY_FORUM2, 0, 4, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 1800, PERF_DANCEEVENT_REARHOP },
+        { 2700, PERF_DANCEEVENT_FRONTHOP },
+        { 3600, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area1_level4_table = {
+    GT_CONTENTS_BGM_HALL2, 1, 0, GT_CONTENTS_CAR_IMP64, 1, 0, 5,
+    10000, 2, 0, 0, GT_CONTENTS_COURSE_COUNTRY_PARK, 0, 5, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_REARHOP },
+        { 1800, PERF_DANCEEVENT_DIAGONAL },
+        { 2400, PERF_DANCEEVENT_FRONTHOP },
+        { 3000, PERF_DANCEEVENT_REARHOP },
+        { 4800, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area1_level5_table = {
+    GT_CONTENTS_BGM_HALL2, 1, 0, GT_CONTENTS_CAR_IMP61, 2, 0, 7,
+    10000, 2, 0, 0, GT_CONTENTS_COURSE_COUNTRY_PARK, 0, 6, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_REARHOP },
+        { 1800, PERF_DANCEEVENT_DIAGONAL2 },
+        { 2400, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 3000, PERF_DANCEEVENT_FRONTHOP },
+        { 3600, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area1_level6_table = {
+    GT_CONTENTS_BGM_HALL2, 2, 0, GT_CONTENTS_CAR_J_LOW, 2, 0, GT_RESOURCE_COLOR_STANDARD,
+    10000, 3, 0, 0, GT_CONTENTS_COURSE_COUNTRY_PARK, 0, 5, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 1500, PERF_DANCEEVENT_REARHOP },
+        { 2100, PERF_DANCEEVENT_DIAGONAL2 },
+        { 2700, PERF_DANCEEVENT_FRONTHOP },
+        { 3300, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 5100, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area1_bobevent_hop_table = {
+    GT_CONTENTS_BGM_HALL2, 4, 0, GT_CONTENTS_CAR_IMP63, 2, 0, 9,
+    3000, 2, 0, 0, GT_CONTENTS_COURSE_SUNDAY_FORUM1, 0, 1, {
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area1_bobevent_dance_table = {
+    GT_CONTENTS_BGM_HALL2, 4, 0, GT_CONTENTS_CAR_MONTE, 2, 0, GT_RESOURCE_COLOR_STANDARD,
+    5000, 2, 0, 0, GT_CONTENTS_COURSE_SUNDAY_FORUM2, 0, 4, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 1500, PERF_DANCEEVENT_REARHOP },
+        { 2400, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 3000, PERF_DANCEEVENT_FRONTHOP },
+        { 4800, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area2_level1_table = {
+    GT_CONTENTS_BGM_HALL2, 3, 0, GT_CONTENTS_CAR_IMP58, 2, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 3, 0, 0, GT_CONTENTS_COURSE_DOWNTOWN_STREET, 0, 0, {
+        { 1800, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area2_level2_table = {
+    GT_CONTENTS_BGM_HALL2, 3, 0, GT_CONTENTS_CAR_IMP63, 2, 0, 7,
+    6000, 3, 0, 0, GT_CONTENTS_COURSE_TOWN_PARK1, 0, 1, {
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area2_level3_table = {
+    GT_CONTENTS_BGM_HALL2, 3, 0, GT_CONTENTS_CAR_MARKV, 2, 0, GT_RESOURCE_COLOR_STANDARD,
+    8500, 3, 0, 0, GT_CONTENTS_COURSE_TOWN_PARK2, 0, 5, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 1500, PERF_DANCEEVENT_REARHOP },
+        { 2100, PERF_DANCEEVENT_FRONTHOP },
+        { 2700, PERF_DANCEEVENT_DIAGONAL },
+        { 3300, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 5100, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area2_level4_table = {
+    GT_CONTENTS_BGM_HALL2, 3, 0, GT_CONTENTS_CAR_IMP61, 3, 0, 2,
+    15000, 3, 0, 0, GT_CONTENTS_COURSE_CONVENTION_HALL, 0, 6, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_REARHOP },
+        { 1800, PERF_DANCEEVENT_SIDE_TO },
+        { 2400, PERF_DANCEEVENT_DIAGONAL2 },
+        { 3300, PERF_DANCEEVENT_FRONTBACKSEESAW },
+        { 4200, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 6000, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area2_level5_table = {
+    GT_CONTENTS_BGM_HALL2, 3, 0, GT_CONTENTS_CAR_IMP63, 3, 0, 1,
+    15000, 3, 0, 0, GT_CONTENTS_COURSE_CONVENTION_HALL, 0, 7, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 1500, PERF_DANCEEVENT_REARHOP },
+        { 2100, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 2700, PERF_DANCEEVENT_SIDE_TO },
+        { 3300, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 3900, PERF_DANCEEVENT_DIAGONAL2 },
+        { 4500, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 6300, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area2_level6_table = {
+    GT_CONTENTS_BGM_HALL2, 4, 0, GT_CONTENTS_CAR_IMP62, 3, 0, GT_RESOURCE_COLOR_STANDARD,
+    15000, 4, 0, 0, GT_CONTENTS_COURSE_CONVENTION_HALL, 0, 8, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 1500, PERF_DANCEEVENT_REARHOP },
+        { 2100, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 2700, PERF_DANCEEVENT_SIDE_TO },
+        { 3300, PERF_DANCEEVENT_DIAGONAL2 },
+        { 3900, PERF_DANCEEVENT_FRONTBACKSEESAW },
+        { 4500, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 5100, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 6900, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area2_bobevent_hop_table = {
+    GT_CONTENTS_BGM_HALL2, 6, 0, GT_CONTENTS_CAR_B_22, 2, 0, GT_RESOURCE_COLOR_STANDARD,
+    5000, 4, 0, 0, GT_CONTENTS_COURSE_TOWN_PARK1, 0, 1, {
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area2_bobevent_dance_table = {
+    GT_CONTENTS_BGM_HALL2, 3, 0, GT_CONTENTS_CAR_B_22, 2, 0, GT_RESOURCE_COLOR_STANDARD,
+    7500, 3, 0, 0, GT_CONTENTS_COURSE_TOWN_PARK2, 0, 5, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 1500, PERF_DANCEEVENT_REARHOP },
+        { 2400, PERF_DANCEEVENT_DIAGONAL2 },
+        { 3000, PERF_DANCEEVENT_FRONTHOP },
+        { 3600, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area3_level1_table = {
+    GT_CONTENTS_BGM_HALL2, 4, 1, GT_CONTENTS_CAR_IMP58, 3, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 4, 0, 1, GT_CONTENTS_COURSE_BAYSIDE_STREET, 0, 0, {
+        { 1800, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area3_level2_table = {
+    GT_CONTENTS_BGM_HALL2, 4, 1, GT_CONTENTS_CAR_IMP61, 4, 0, 4,
+    9000, 4, 0, 1, GT_CONTENTS_COURSE_MARIN_PARK1, 0, 1, {
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area3_level3_table = {
+    GT_CONTENTS_BGM_HALL2, 4, 1, GT_CONTENTS_CAR_IMP58, 4, 0, GT_RESOURCE_COLOR_STANDARD,
+    12000, 4, 0, 1, GT_CONTENTS_COURSE_MARIN_PARK2, 0, 6, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 1800, PERF_DANCEEVENT_REARHOP },
+        { 2400, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 3300, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 4200, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 5100, PERF_DANCEEVENT_SIDE_TO },
+        { 6900, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area3_level4_table = {
+    GT_CONTENTS_BGM_HALL2, 4, 2, GT_CONTENTS_CAR_IMP64, 4, 0, 5,
+    20000, 5, 0, 1, GT_CONTENTS_COURSE_MARIN_HALL, 0, 7, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_REARHOP },
+        { 1800, PERF_DANCEEVENT_FRONTBACKSEESAW },
+        { 2700, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 3300, PERF_DANCEEVENT_FRONTHOP },
+        { 4500, PERF_DANCEEVENT_DADAKKO },
+        { 5100, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 6900, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area3_level5_table = {
+    GT_CONTENTS_BGM_HALL2, 5, 2, GT_CONTENTS_CAR_IMP62, 5, 0, 1,
+    20000, 5, 0, 1, GT_CONTENTS_COURSE_MARIN_HALL, 0, 7, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 1800, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 3000, PERF_DANCEEVENT_FREESTYLE },
+        { 3600, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 4800, PERF_DANCEEVENT_TRANSFORM },
+        { 5400, PERF_DANCEEVENT_OCTOPUS },
+        { 7200, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area3_level6_table = {
+    GT_CONTENTS_BGM_HALL2, 5, 2, GT_CONTENTS_CAR_TOUN, 5, 0, GT_RESOURCE_COLOR_STANDARD,
+    20000, 6, 0, 1, GT_CONTENTS_COURSE_MARIN_HALL, 0, 6, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_REARHOP },
+        { 1800, PERF_DANCEEVENT_BUNNYHOP },
+        { 3600, PERF_DANCEEVENT_TRANSFORM },
+        { 4200, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 6000, PERF_DANCEEVENT_SPIDER_CRAW },
+        { 7800, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area3_bobevent_level1_table = {
+    GT_CONTENTS_BGM_HALL2, 5, 0, GT_CONTENTS_CAR_TOUN, 2, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 5, 0, 0, GT_CONTENTS_COURSE_BAYSIDE_STREET, 0, 0, {
+        { 1800, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area4_level1_table = {
+    GT_CONTENTS_BGM_HALL2, 6, 1, GT_CONTENTS_CAR_IMP64, 6, 0, 4,
+    0, 6, 0, 1, GT_CONTENTS_COURSE_SLUM_STREET, 0, 0, {
+        { 1800, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area4_level2_table = {
+    GT_CONTENTS_BGM_HALL2, 6, 1, GT_CONTENTS_CAR_IMP64, 6, 0, 8,
+    15000, 6, 0, 1, GT_CONTENTS_COURSE_SLUM_PARK1, 0, 1, {
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area4_level3_table = {
+    GT_CONTENTS_BGM_HALL2, 6, 1, GT_CONTENTS_CAR_DEVIL, 6, 0, GT_RESOURCE_COLOR_STANDARD,
+    20000, 6, 0, 1, GT_CONTENTS_COURSE_SLUM_PARK2, 0, 5, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 1800, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 2400, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 3600, PERF_DANCEEVENT_FREESTYLE },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area4_level4_table = {
+    GT_CONTENTS_BGM_HALL2, 6, 2, GT_CONTENTS_CAR_MARKV, 6, 0, 1,
+    35000, 6, 0, 1, GT_CONTENTS_COURSE_OUTLOW_HALL, 0, 6, {
+        { 600, PERF_DANCEEVENT_DADAKKO },
+        { 1200, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 1800, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 2400, PERF_DANCEEVENT_FREESTYLE },
+        { 4200, PERF_DANCEEVENT_TRANSFORM },
+        { 5100, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 6900, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area4_level5_table = {
+    GT_CONTENTS_BGM_HALL2, 6, 2, GT_CONTENTS_CAR_IMP64, 7, 0, 5,
+    35000, 6, 0, 1, GT_CONTENTS_COURSE_OUTLOW_HALL, 0, 5, {
+        { 1200, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 1800, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 3000, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 4800, PERF_DANCEEVENT_TRANSFORM },
+        { 5700, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 7500, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area4_level6_table = {
+    GT_CONTENTS_BGM_HALL2, 7, 2, GT_CONTENTS_CAR_IMP62, 7, 0, 1,
+    35000, 7, 0, 1, GT_CONTENTS_COURSE_OUTLOW_HALL, 0, 5, {
+        { 600, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 1800, PERF_DANCEEVENT_FREESTYLE },
+        { 3600, PERF_DANCEEVENT_TRANSFORM },
+        { 4800, PERF_DANCEEVENT_DADAKKO },
+        { 5700, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 7500, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area4_level7_table = {
+    GT_CONTENTS_BGM_HALL2, 7, 2, GT_CONTENTS_CAR_GANG, 7, 0, 1,
+    35000, 7, 0, 1, GT_CONTENTS_COURSE_OUTLOW_HALL, 0, 6, {
+        { 1200, PERF_DANCEEVENT_FREESTYLE },
+        { 1800, PERF_DANCEEVENT_DADAKKO },
+        { 2700, PERF_DANCEEVENT_FRONTDANCE },
+        { 3900, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 6000, PERF_DANCEEVENT_TRANSFORM },
+        { 6900, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 8700, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area4_level8_table = {
+    GT_CONTENTS_BGM_HALL2, 7, 2, GT_CONTENTS_CAR_GANG, 7, 0, 1,
+    35000, 7, 0, 1, GT_CONTENTS_COURSE_OUTLOW_HALL, 0, 6, {
+        { 1200, PERF_DANCEEVENT_FREESTYLE },
+        { 1800, PERF_DANCEEVENT_DADAKKO },
+        { 2700, PERF_DANCEEVENT_FRONTDANCE },
+        { 3900, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 6000, PERF_DANCEEVENT_TRANSFORM },
+        { 6900, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 8700, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area4_bobevent_streat_table = {
+    GT_CONTENTS_BGM_HALL2, 6, 0, GT_CONTENTS_CAR_GANG, 2, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 6, 0, 0, GT_CONTENTS_COURSE_SLUM_STREET, 0, 0, {
+        { 1800, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area5_level1_table = {
+    GT_CONTENTS_BGM_HALL2, 8, 1, GT_CONTENTS_CAR_MONTE, 7, 0, GT_RESOURCE_COLOR_STANDARD,
+    55000, 8, 0, 1, GT_CONTENTS_COURSE_RADICAL_STREET, 0, 0, {
+        { 1800, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area5_level2_table = {
+    GT_CONTENTS_BGM_HALL2, 8, 1, GT_CONTENTS_CAR_MONTE, 7, 0, 1,
+    25000, 8, 0, 1, GT_CONTENTS_COURSE_SUPER_FORUM1, 0, 1, {
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area5_level3_table = {
+    GT_CONTENTS_BGM_HALL2, 8, 1, GT_CONTENTS_CAR_MARKV, 8, 0, 1,
+    38000, 8, 0, 1, GT_CONTENTS_COURSE_SUPER_FORUM2, 0, 6, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_REARHOP },
+        { 1800, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 2400, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 3600, PERF_DANCEEVENT_FREESTYLE },
+        { 4500, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 6300, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area5_level4_table = {
+    GT_CONTENTS_BGM_HALL2, 8, 2, GT_CONTENTS_CAR_IMP63, 8, 0, 11,
+    60000, 8, 0, 1, GT_CONTENTS_COURSE_SUPER_SHOWARENA, 0, 7, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_REARHOP },
+        { 1800, PERF_DANCEEVENT_DIAGONAL2 },
+        { 2400, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 3000, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 4200, PERF_DANCEEVENT_FREESTYLE },
+        { 5100, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 6900, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area5_level5_table = {
+    GT_CONTENTS_BGM_HALL2, 8, 2, GT_CONTENTS_CAR_DEVIL, 8, 0, 1,
+    60000, 8, 0, 1, GT_CONTENTS_COURSE_SUPER_SHOWARENA, 0, 7, {
+        { 600, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 1200, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 1800, PERF_DANCEEVENT_DIAGONAL },
+        { 3000, PERF_DANCEEVENT_DADAKKO },
+        { 3600, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 4800, PERF_DANCEEVENT_TRANSFORM },
+        { 5700, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 7500, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area5_level6_table = {
+    GT_CONTENTS_BGM_HALL2, 8, 2, GT_CONTENTS_CAR_TOUN, 8, 0, 1,
+    60000, 9, 0, 1, GT_CONTENTS_COURSE_SUPER_SHOWARENA, 0, 8, {
+        { 600, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 1800, PERF_DANCEEVENT_TRANSFORM },
+        { 2400, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 3900, PERF_DANCEEVENT_TRANSFORM },
+        { 4500, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 5100, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 6300, PERF_DANCEEVENT_TRANSFORM },
+        { 7200, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 9000, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area5_level7_table = {
+    GT_CONTENTS_BGM_HALL2, 9, 2, GT_CONTENTS_CAR_IMP62, 8, 0, GT_RESOURCE_COLOR_STANDARD,
+    60000, 10, 0, 1, GT_CONTENTS_COURSE_SUPER_SHOWARENA, 0, 8, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1800, PERF_DANCEEVENT_FREESTYLE },
+        { 3000, PERF_DANCEEVENT_TRANSFORM },
+        { 3600, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 4200, PERF_DANCEEVENT_TRANSFORM },
+        { 5400, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 6600, PERF_DANCEEVENT_FREESTYLE },
+        { 7500, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 9300, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area5_level8_table = {
+    GT_CONTENTS_BGM_HALL2, 9, 2, GT_CONTENTS_CAR_IMP59, 8, 0, 1,
+    60000, 10, 0, 1, GT_CONTENTS_COURSE_SUPER_SHOWARENA, 0, 8, {
+        { 600, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 1200, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 3000, PERF_DANCEEVENT_TRANSFORM },
+        { 3600, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 4800, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 6600, PERF_DANCEEVENT_TRANSFORM },
+        { 7200, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 8100, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 9900, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area5_bobevent_event1_table = {
+    GT_CONTENTS_BGM_HALL2, 8, 0, GT_CONTENTS_CAR_B_22, 2, 0, GT_RESOURCE_COLOR_STANDARD,
+    60000, 8, 0, 0, GT_CONTENTS_COURSE_SUPER_SHOWARENA, 0, 4, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 3600, PERF_DANCEEVENT_BEDDANCE },
+        { 4800, PERF_DANCEEVENT_FREESTYLE },
+        { 6600, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area5_bobevent_event2_table = {
+    GT_CONTENTS_BGM_HALL2, 8, 0, GT_CONTENTS_CAR_C_15, 2, 0, 1,
+    60000, 8, 0, 0, GT_CONTENTS_COURSE_SUPER_SHOWARENA, 0, 5, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1800, PERF_DANCEEVENT_FREESTYLE },
+        { 2700, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 5100, PERF_DANCEEVENT_BEDDANCE },
+        { 6300, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 8100, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area5_bobevent_event3_table = {
+    GT_CONTENTS_BGM_HALL2, 8, 0, GT_CONTENTS_CAR_C_31, 2, 0, GT_RESOURCE_COLOR_STANDARD,
+    60000, 8, 0, 0, GT_CONTENTS_COURSE_SUPER_SHOWARENA, 0, 5, {
+        { 600, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 2400, PERF_DANCEEVENT_FREESTYLE },
+        { 3000, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 5400, PERF_DANCEEVENT_BEDDANCE },
+        { 6300, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 8100, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area5_bobevent_event4_table = {
+    GT_CONTENTS_BGM_HALL2, 8, 0, GT_CONTENTS_CAR_D_21, 2, 0, 1,
+    60000, 8, 0, 0, GT_CONTENTS_COURSE_SUPER_SHOWARENA, 0, 4, {
+        { 2400, PERF_DANCEEVENT_BEDDANCE },
+        { 3600, PERF_DANCEEVENT_FREESTYLE },
+        { 5400, PERF_DANCEEVENT_BEDDANCE },
+        { 6600, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 8400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData area5_bobevent_event5_table = {
+    GT_CONTENTS_BGM_HALL2, 8, 0, GT_CONTENTS_CAR_C_15, 2, 0, GT_RESOURCE_COLOR_STANDARD,
+    60000, 8, 0, 0, GT_CONTENTS_COURSE_SUPER_SHOWARENA, 0, 4, {
+        { 1800, PERF_DANCEEVENT_FREESTYLE },
+        { 3000, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 5400, PERF_DANCEEVENT_BEDDANCE },
+        { 6300, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 8100, PERF_DANCEEVENT_NONE }
+    }
+};
+StLevelData *traning_table[] = {
+    &area0_level1_table, &area0_level2_table, &area0_level2_table, &area0_level2_table, &area0_level2_table,
+    &area0_level2_table, &area0_level2_table, &area0_level2_table, &area0_level2_table, &area0_level2_table
+};
+StLevelData *traning_bobevent_table[] =
+        { &area0_level1_table, &area0_level1_table, &area0_level1_table, &area0_level1_table, &area0_level1_table };
+StLevelData *beginer_table[] = {
+    &area1_level1_table, &area1_level2_table, &area1_level3_table, &area1_level4_table, &area1_level5_table,
+    &area1_level6_table, &area1_level6_table, &area1_level6_table, &area1_level6_table, &area1_level6_table
+};
+StLevelData *beginer_bobevent_table[] = {
+    &area1_bobevent_hop_table, &area1_bobevent_hop_table, &area1_bobevent_dance_table, &area1_bobevent_dance_table,
+    &area1_level4_table
+};
+StLevelData *minor_table[] = {
+    &area2_level1_table, &area2_level2_table, &area2_level3_table, &area2_level4_table, &area2_level5_table,
+    &area2_level6_table, &area2_level6_table, &area2_level6_table, &area2_level6_table
+};
+StLevelData *minor_bobevent_table[] = {
+    &area2_bobevent_hop_table, &area2_bobevent_hop_table, &area2_bobevent_dance_table, &area2_bobevent_dance_table,
+    &area2_level5_table
+};
+StLevelData *major_table[] = {
+    &area3_level1_table, &area3_level2_table, &area3_level3_table, &area3_level4_table, &area3_level5_table,
+    &area3_level6_table, &area3_level6_table, &area3_level6_table, &area3_level6_table, &area3_level6_table
+};
+StLevelData *major_bobevent_table[] = {
+    &area3_bobevent_level1_table, &area3_bobevent_level1_table, &area3_bobevent_level1_table,
+    &area3_bobevent_level1_table, &area3_level4_table
+};
+StLevelData *slum_table[] = {
+    &area4_level1_table, &area4_level2_table, &area4_level3_table, &area4_level4_table, &area4_level5_table,
+    &area4_level6_table, &area4_level7_table, &area4_level8_table, &area4_level8_table, &area4_level8_table
+};
+StLevelData *slum_bobevent_table[] = {
+    &area4_bobevent_streat_table, &area4_bobevent_streat_table, &area4_bobevent_streat_table,
+    &area4_bobevent_streat_table, &area4_level4_table
+};
+StLevelData *radical_table[] = {
+    &area5_level1_table, &area5_level2_table, &area5_level3_table, &area5_level4_table, &area5_level5_table,
+    &area5_level6_table, &area5_level7_table, &area5_level8_table, &area5_level8_table, &area5_level8_table
+};
+StLevelData *radical_bobevent_table[] = {
+    &area5_bobevent_event1_table, &area5_bobevent_event1_table, &area5_bobevent_event1_table,
+    &area5_bobevent_event1_table, &area5_bobevent_event2_table, &area5_bobevent_event3_table,
+    &area5_bobevent_event4_table, &area5_bobevent_event5_table, &area5_bobevent_event5_table,
+    &area5_bobevent_event5_table
+};
+static StLevelData arcade_hop_stage1_table = {
+    GT_CONTENTS_BGM_HALL2, 3, 1, GT_CONTENTS_CAR_IMP58, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 3, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 1, {
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_hop_stage2_table = {
+    GT_CONTENTS_BGM_HALL2, 5, 1, GT_CONTENTS_CAR_DEVIL, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 5, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 1, {
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_hop_stage3_table = {
+    GT_CONTENTS_BGM_HALL2, 7, 1, GT_CONTENTS_CAR_IMP58, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 7, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 1, {
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_hop_stage4_table = {
+    GT_CONTENTS_BGM_HALL2, 9, 1, GT_CONTENTS_CAR_IMP59, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 9, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 1, {
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_hop_stage5_table = {
+    GT_CONTENTS_BGM_HALL2, 10, 1, GT_CONTENTS_CAR_IMP58, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 10, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 1, {
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_hop_stage6_table = {
+    GT_CONTENTS_BGM_HALL2, 5, 1, GT_CONTENTS_CAR_DEVIL, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 7, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 1, {
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_hop2p_stage1_table = {
+    GT_CONTENTS_BGM_HALL2, 2, 1, GT_CONTENTS_CAR_IMP58, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 2, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 1, {
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_hop2p_stage2_table = {
+    GT_CONTENTS_BGM_HALL2, 3, 1, GT_CONTENTS_CAR_DEVIL, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 3, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 1, {
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_hop2p_stage3_table = {
+    GT_CONTENTS_BGM_HALL2, 4, 1, GT_CONTENTS_CAR_IMP58, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 4, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 1, {
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_hop2p_stage4_table = {
+    GT_CONTENTS_BGM_HALL2, 6, 1, GT_CONTENTS_CAR_IMP59, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 6, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 1, {
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_hop2p_stage5_table = {
+    GT_CONTENTS_BGM_HALL2, 8, 1, GT_CONTENTS_CAR_IMP58, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 8, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 1, {
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 5400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_dance_stage1_table = {
+    GT_CONTENTS_BGM_HALL2, 3, 1, GT_CONTENTS_CAR_IMP62, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 2, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 5, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_REARHOP },
+        { 1800, PERF_DANCEEVENT_FRONTHOP },
+        { 2400, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 3000, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 4800, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_dance_stage2_table = {
+    GT_CONTENTS_BGM_HALL2, 4, 1, GT_CONTENTS_CAR_IMP62, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 3, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 7, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_REARHOP },
+        { 1800, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 2400, PERF_DANCEEVENT_FRONTHOP },
+        { 3000, PERF_DANCEEVENT_DIAGONAL },
+        { 3600, PERF_DANCEEVENT_FRONTHOP },
+        { 4200, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 6000, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_dance_stage3_table = {
+    GT_CONTENTS_BGM_HALL2, 5, 1, GT_CONTENTS_CAR_IMP62, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 4, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 8, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 1800, PERF_DANCEEVENT_SIDE_TO },
+        { 2400, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 3000, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 3600, PERF_DANCEEVENT_DIAGONAL },
+        { 4200, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 4800, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 6600, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_dance_stage4_table = {
+    GT_CONTENTS_BGM_HALL2, 5, 1, GT_CONTENTS_CAR_IMP62, 2, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 5, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 10, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 1500, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 2100, PERF_DANCEEVENT_DIAGONAL2 },
+        { 2700, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 3300, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 3900, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 4500, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 5100, PERF_DANCEEVENT_DIAGONAL },
+        { 5700, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 6300, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 8100, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_dance_stage5_table = {
+    GT_CONTENTS_BGM_HALL2, 6, 1, GT_CONTENTS_CAR_IMP62, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 6, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 9, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 1800, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 2400, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 3300, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 3900, PERF_DANCEEVENT_FRONT_TO },
+        { 4500, PERF_DANCEEVENT_DIAGONAL },
+        { 5700, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 6600, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 7500, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 9300, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_dance_stage6_table = {
+    GT_CONTENTS_BGM_HALL2, 6, 1, GT_CONTENTS_CAR_IMP62, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 7, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 14, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 1500, PERF_DANCEEVENT_REARHOP },
+        { 2100, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 2700, PERF_DANCEEVENT_SIDE_TO },
+        { 3300, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 3900, PERF_DANCEEVENT_FRONT_TO },
+        { 5100, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 5700, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 6900, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 7500, PERF_DANCEEVENT_BUNNYHOP },
+        { 8700, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 9300, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 9900, PERF_DANCEEVENT_DIAGONAL },
+        { 10500, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 12300, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_dance_stage7_table = {
+    GT_CONTENTS_BGM_HALL2, 6, 1, GT_CONTENTS_CAR_IMP62, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 7, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 14, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 1500, PERF_DANCEEVENT_REARHOP },
+        { 2100, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 2700, PERF_DANCEEVENT_SIDE_TO },
+        { 3300, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 3900, PERF_DANCEEVENT_FRONT_TO },
+        { 5100, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 5700, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 6900, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 7500, PERF_DANCEEVENT_BUNNYHOP },
+        { 8700, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 9300, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 9900, PERF_DANCEEVENT_DIAGONAL },
+        { 10500, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 12300, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_dance2p_stage1_table = {
+    GT_CONTENTS_BGM_HALL2, 3, 1, GT_CONTENTS_CAR_IMP62, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 3, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 7, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_REARHOP },
+        { 1800, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 2400, PERF_DANCEEVENT_FRONTHOP },
+        { 3000, PERF_DANCEEVENT_DIAGONAL },
+        { 3600, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 4200, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 6000, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_dance2p_stage2_table = {
+    GT_CONTENTS_BGM_HALL2, 4, 1, GT_CONTENTS_CAR_IMP62, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 4, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 9, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 1800, PERF_DANCEEVENT_SIDE_TO },
+        { 2400, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 3000, PERF_DANCEEVENT_DIAGONAL },
+        { 3600, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 4200, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 4800, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 5400, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 7200, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_dance2p_stage3_table = {
+    GT_CONTENTS_BGM_HALL2, 5, 1, GT_CONTENTS_CAR_IMP62, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 5, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 10, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 1500, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 2100, PERF_DANCEEVENT_DIAGONAL2 },
+        { 2700, PERF_DANCEEVENT_SIDE_TO },
+        { 3300, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 3900, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 4500, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 5100, PERF_DANCEEVENT_FRONT_TO },
+        { 5700, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 6300, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 8100, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_dance2p_stage4_table = {
+    GT_CONTENTS_BGM_HALL2, 7, 1, GT_CONTENTS_CAR_IMP62, 2, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 7, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 11, {
+        { 900, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 1500, PERF_DANCEEVENT_REARHOP },
+        { 2100, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 2700, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 3300, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 3900, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 4500, PERF_DANCEEVENT_DIAGONAL },
+        { 5700, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 6300, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 6900, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 7500, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 9300, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_dance2p_stage5_table = {
+    GT_CONTENTS_BGM_HALL2, 9, 1, GT_CONTENTS_CAR_IMP62, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 9, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 11, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 1500, PERF_DANCEEVENT_REARHOP },
+        { 2100, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 2700, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 3300, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 3900, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 5100, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 5700, PERF_DANCEEVENT_BUNNYHOP },
+        { 6900, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 7500, PERF_DANCEEVENT_DIAGONAL },
+        { 8100, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 9900, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_track_stage1_table = {
+    GT_CONTENTS_BGM_HALL2, 4, 1, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 3, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 4, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 1500, PERF_DANCEEVENT_REARHOP },
+        { 2700, PERF_DANCEEVENT_BEDDANCE },
+        { 3300, PERF_DANCEEVENT_REARHOP },
+        { 5100, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_track_stage2_table = {
+    GT_CONTENTS_BGM_HALL2, 4, 1, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 3, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 3, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 3300, PERF_DANCEEVENT_BEDDANCE },
+        { 4200, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 6000, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_track_stage3_table = {
+    GT_CONTENTS_BGM_HALL2, 5, 1, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 4, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 4, {
+        { 1500, PERF_DANCEEVENT_BEDDANCE },
+        { 2400, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 4200, PERF_DANCEEVENT_BEDDANCE },
+        { 5100, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 6900, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_track_stage4_table = {
+    GT_CONTENTS_BGM_HALL2, 6, 2, GT_CONTENTS_CAR_IMP62, 3, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 5, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 5, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 2700, PERF_DANCEEVENT_BEDDANCE },
+        { 3600, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 5400, PERF_DANCEEVENT_BEDDANCE },
+        { 6300, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 8100, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_track_stage5_table = {
+    GT_CONTENTS_BGM_HALL2, 6, 1, GT_CONTENTS_CAR_IMP62, 3, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 6, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 5, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 3000, PERF_DANCEEVENT_BEDDANCE },
+        { 3900, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 5700, PERF_DANCEEVENT_BEDDANCE },
+        { 6300, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 8100, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_track2p_stage1_table = {
+    GT_CONTENTS_BGM_HALL2, 3, 1, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 3, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 5, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 1800, PERF_DANCEEVENT_REARHOP },
+        { 2700, PERF_DANCEEVENT_FRONTHOP },
+        { 3600, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 4500, PERF_DANCEEVENT_BEDDANCE },
+        { 6300, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_track2p_stage2_table = {
+    GT_CONTENTS_BGM_HALL2, 4, 1, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 4, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 5, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 1800, PERF_DANCEEVENT_REARHOP },
+        { 3600, PERF_DANCEEVENT_BEDDANCE },
+        { 4500, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 5400, PERF_DANCEEVENT_SIDE_TO },
+        { 7200, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_track2p_stage3_table = {
+    GT_CONTENTS_BGM_HALL2, 5, 1, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 5, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 5, {
+        { 900, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 1800, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 3300, PERF_DANCEEVENT_BEDDANCE },
+        { 4200, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 6000, PERF_DANCEEVENT_BEDDANCE },
+        { 7800, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_track2p_stage4_table = {
+    GT_CONTENTS_BGM_HALL2, 7, 2, GT_CONTENTS_CAR_IMP62, 3, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 7, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 7, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 2400, PERF_DANCEEVENT_BEDDANCE },
+        { 3300, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 4200, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 6000, PERF_DANCEEVENT_BEDDANCE },
+        { 6900, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 7800, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 9600, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_track2p_stage5_table = {
+    GT_CONTENTS_BGM_HALL2, 9, 1, GT_CONTENTS_CAR_IMP62, 3, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 9, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 6, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 1800, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 3600, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 4500, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 6300, PERF_DANCEEVENT_BEDDANCE },
+        { 7200, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 9000, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_unlimited_stage1_table = {
+    GT_CONTENTS_BGM_HALL2, 6, 2, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 5, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 8, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_REARHOP },
+        { 1800, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 3000, PERF_DANCEEVENT_TRANSFORM },
+        { 3600, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 4200, PERF_DANCEEVENT_FRONT_TO },
+        { 6000, PERF_DANCEEVENT_TRANSFORM },
+        { 6600, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 8400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_unlimited_stage2_table = {
+    GT_CONTENTS_BGM_HALL2, 6, 1, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 5, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 10, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 1800, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 2400, PERF_DANCEEVENT_SIDE_TO },
+        { 3000, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 3600, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 4800, PERF_DANCEEVENT_TRANSFORM },
+        { 5400, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 6000, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 7200, PERF_DANCEEVENT_RTW },
+        { 9000, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_unlimited_stage3_table = {
+    GT_CONTENTS_BGM_HALL2, 7, 1, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 7, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 11, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 1800, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 2400, PERF_DANCEEVENT_SIDE_TO },
+        { 3000, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 3600, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 4200, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 4800, PERF_DANCEEVENT_FRONT_TO },
+        { 5400, PERF_DANCEEVENT_TRANSFORM },
+        { 6000, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 6900, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 8700, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_unlimited_stage4_table = {
+    GT_CONTENTS_BGM_HALL2, 8, 1, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 8, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 12, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_REARHOP },
+        { 1800, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 2400, PERF_DANCEEVENT_SIDE_TO },
+        { 3000, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 3600, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 4200, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 4800, PERF_DANCEEVENT_FRONT_TO },
+        { 6600, PERF_DANCEEVENT_TRANSFORM },
+        { 7200, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 7800, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 8400, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 10200, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_unlimited_stage5_table = {
+    GT_CONTENTS_BGM_HALL2, 9, 1, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 9, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 10, {
+        { 600, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 1200, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 1800, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 2400, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 3600, PERF_DANCEEVENT_FREESTYLE },
+        { 4200, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 5400, PERF_DANCEEVENT_TRANSFORM },
+        { 6600, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 7200, PERF_DANCEEVENT_FREESTYLE },
+        { 8400, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 10200, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_unlimited_stage6_table = {
+    GT_CONTENTS_BGM_HALL2, 8, 1, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 8, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 10, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 2400, PERF_DANCEEVENT_TRANSFORM },
+        { 3000, PERF_DANCEEVENT_SIDE_TO },
+        { 3600, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 4200, PERF_DANCEEVENT_FREESTYLE },
+        { 4800, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 5400, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 7200, PERF_DANCEEVENT_TRANSFORM },
+        { 8400, PERF_DANCEEVENT_RTW },
+        { 10200, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_unlimited_stage7_table = {
+    GT_CONTENTS_BGM_HALL2, 7, 1, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 9, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 11, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_REARHOP },
+        { 1800, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 2400, PERF_DANCEEVENT_SIDE_TO },
+        { 3000, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 3600, PERF_DANCEEVENT_FRONT_TO },
+        { 4200, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 6600, PERF_DANCEEVENT_TRANSFORM },
+        { 7200, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 7800, PERF_DANCEEVENT_FREESTYLE },
+        { 9000, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 10800, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_unlimited_stage8_table = {
+    GT_CONTENTS_BGM_HALL2, 7, 1, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 9, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 10, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_REARHOP },
+        { 1800, PERF_DANCEEVENT_FOURWHEELHOP },
+        { 2400, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 3600, PERF_DANCEEVENT_FREESTYLE },
+        { 4200, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 5400, PERF_DANCEEVENT_TRANSFORM },
+        { 6600, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 7200, PERF_DANCEEVENT_FREESTYLE },
+        { 8400, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 10200, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_unlimited_stage9_table = {
+    GT_CONTENTS_BGM_HALL2, 7, 1, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 9, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 10, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 2400, PERF_DANCEEVENT_TRANSFORM },
+        { 3000, PERF_DANCEEVENT_SIDE_TO },
+        { 3600, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 4200, PERF_DANCEEVENT_FREESTYLE },
+        { 4800, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 5400, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 7200, PERF_DANCEEVENT_TRANSFORM },
+        { 8400, PERF_DANCEEVENT_RTW },
+        { 10200, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_unlimited_stage10_table = {
+    GT_CONTENTS_BGM_HALL2, 7, 1, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 9, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 11, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_REARHOP },
+        { 1800, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 2400, PERF_DANCEEVENT_SIDE_TO },
+        { 3000, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 3600, PERF_DANCEEVENT_FRONT_TO },
+        { 4200, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 6600, PERF_DANCEEVENT_TRANSFORM },
+        { 7200, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 7800, PERF_DANCEEVENT_FREESTYLE },
+        { 9000, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 10800, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_unlimited_transform_table = {
+    GT_CONTENTS_BGM_HALL2, 5, 1, GT_CONTENTS_CAR_IMP62, 1, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 6, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 11, {
+        { 900, PERF_DANCEEVENT_FRONTHOP },
+        { 1500, PERF_DANCEEVENT_REARHOP },
+        { 2100, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 2700, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 3300, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 3900, PERF_DANCEEVENT_FRONT_TO },
+        { 4500, PERF_DANCEEVENT_DIAGONAL },
+        { 5700, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 6300, PERF_DANCEEVENT_BUNNYHOP },
+        { 6900, PERF_DANCEEVENT_RANDOM_SET1 },
+        { 7500, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 9300, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_unlimited2p_stage1_table = {
+    GT_CONTENTS_BGM_HALL2, 6, 2, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 5, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 8, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_REARHOP },
+        { 1800, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 3000, PERF_DANCEEVENT_TRANSFORM },
+        { 3600, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 4200, PERF_DANCEEVENT_FRONT_TO },
+        { 6000, PERF_DANCEEVENT_TRANSFORM },
+        { 6600, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 8400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_unlimited2p_stage2_table = {
+    GT_CONTENTS_BGM_HALL2, 6, 2, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 6, 0, 1, GT_CONTENTS_COURSE_RANDOM, 0, 6, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1800, PERF_DANCEEVENT_TRANSFORM },
+        { 2400, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 3000, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 4800, PERF_DANCEEVENT_TRANSFORM },
+        { 6000, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 7800, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_unlimited2p_stage3_table = {
+    GT_CONTENTS_BGM_HALL2, 7, 1, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 7, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 6, {
+        { 600, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 1200, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 3000, PERF_DANCEEVENT_TRANSFORM },
+        { 4200, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 5400, PERF_DANCEEVENT_RANDOM_TRANSFORM },
+        { 6600, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 8400, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_unlimited2p_stage4_table = {
+    GT_CONTENTS_BGM_HALL2, 8, 1, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 8, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 8, {
+        { 600, PERF_DANCEEVENT_FRONTHOP },
+        { 1200, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 3000, PERF_DANCEEVENT_FREESTYLE },
+        { 3600, PERF_DANCEEVENT_RANDOM_BUNNY },
+        { 4200, PERF_DANCEEVENT_FRONT_TO },
+        { 4800, PERF_DANCEEVENT_RANDOM_SET2 },
+        { 6600, PERF_DANCEEVENT_TRANSFORM },
+        { 7500, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 9300, PERF_DANCEEVENT_NONE }
+    }
+};
+static StLevelData arcade_unlimited2p_stage5_table = {
+    GT_CONTENTS_BGM_HALL2, 9, 1, GT_CONTENTS_CAR_IMP62, 0, 0, GT_RESOURCE_COLOR_STANDARD,
+    0, 9, 0, 2, GT_CONTENTS_COURSE_RANDOM, 0, 6, {
+        { 1200, PERF_DANCEEVENT_FREESTYLE },
+        { 2400, PERF_DANCEEVENT_RANDOM_TRANSFORM },
+        { 3600, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 5400, PERF_DANCEEVENT_TRANSFORM },
+        { 6600, PERF_DANCEEVENT_RANDOM_SET3 },
+        { 7500, PERF_DANCEEVENT_RANDOM_SET4 },
+        { 9300, PERF_DANCEEVENT_NONE }
+    }
+};
+StLevelData *arcade_hoptable[] = {
+    &arcade_hop_stage1_table, &arcade_hop_stage2_table, &arcade_hop_stage3_table, &arcade_hop_stage4_table,
+    &arcade_hop_stage5_table, &arcade_hop_stage6_table, &arcade_hop_stage6_table, &arcade_hop_stage6_table,
+    &arcade_hop_stage6_table, &arcade_hop_stage6_table, &arcade_hop_stage6_table, &arcade_hop_stage6_table,
+    &arcade_hop_stage6_table, &arcade_hop_stage6_table, &arcade_hop_stage6_table, &arcade_hop_stage6_table,
+    &arcade_hop_stage6_table, &arcade_hop_stage6_table
+};
+StLevelData *arcade_hoptable2P[] = {
+    &arcade_hop2p_stage1_table, &arcade_hop2p_stage2_table, &arcade_hop2p_stage3_table, &arcade_hop2p_stage4_table,
+    &arcade_hop2p_stage5_table, &arcade_hop2p_stage5_table, &arcade_hop2p_stage5_table, &arcade_hop2p_stage5_table,
+    &arcade_hop2p_stage5_table, &arcade_hop2p_stage5_table, &arcade_hop2p_stage5_table, &arcade_hop2p_stage5_table,
+    &arcade_hop2p_stage5_table, &arcade_hop2p_stage5_table, &arcade_hop2p_stage5_table, &arcade_hop2p_stage5_table,
+    &arcade_hop2p_stage5_table, &arcade_hop2p_stage5_table
+};
+StLevelData *arcade_dancetable[] = {
+    &arcade_dance_stage1_table, &arcade_dance_stage2_table, &arcade_dance_stage3_table, &arcade_dance_stage4_table,
+    &arcade_dance_stage5_table, &arcade_dance_stage6_table, &arcade_dance_stage7_table, &arcade_dance_stage7_table,
+    &arcade_dance_stage7_table, &arcade_dance_stage7_table, &arcade_dance_stage7_table, &arcade_dance_stage7_table,
+    &arcade_dance_stage7_table, &arcade_dance_stage7_table, &arcade_dance_stage7_table, &arcade_dance_stage7_table,
+    &arcade_dance_stage7_table, &arcade_dance_stage7_table, &arcade_dance_stage7_table, &arcade_dance_stage7_table,
+    &arcade_dance_stage7_table
+};
+StLevelData *arcade_dancetable2P[] = {
+    &arcade_dance2p_stage1_table, &arcade_dance2p_stage2_table, &arcade_dance2p_stage3_table,
+    &arcade_dance2p_stage4_table, &arcade_dance2p_stage5_table, &arcade_dance2p_stage5_table,
+    &arcade_dance2p_stage5_table, &arcade_dance2p_stage5_table, &arcade_dance2p_stage5_table,
+    &arcade_dance2p_stage5_table, &arcade_dance2p_stage5_table, &arcade_dance2p_stage5_table,
+    &arcade_dance2p_stage5_table, &arcade_dance2p_stage5_table, &arcade_dance2p_stage5_table,
+    &arcade_dance2p_stage5_table, &arcade_dance2p_stage5_table, &arcade_dance2p_stage5_table,
+    &arcade_dance2p_stage5_table, &arcade_dance2p_stage5_table, &arcade_dance2p_stage5_table
+};
+StLevelData *arcade_tracktable[] = {
+    &arcade_track_stage1_table, &arcade_track_stage2_table, &arcade_track_stage3_table, &arcade_track_stage4_table,
+    &arcade_track_stage5_table, &arcade_track_stage5_table, &arcade_track_stage5_table, &arcade_track_stage5_table,
+    &arcade_track_stage5_table, &arcade_track_stage5_table, &arcade_track_stage5_table, &arcade_track_stage5_table,
+    &arcade_track_stage5_table, &arcade_track_stage5_table, &arcade_track_stage5_table, &arcade_track_stage5_table,
+    &arcade_track_stage5_table, &arcade_track_stage5_table, &arcade_track_stage5_table, &arcade_track_stage5_table
+};
+StLevelData *arcade_tracktable2P[] = {
+    &arcade_track2p_stage1_table, &arcade_track2p_stage2_table, &arcade_track2p_stage3_table,
+    &arcade_track2p_stage4_table, &arcade_track2p_stage5_table, &arcade_track2p_stage5_table,
+    &arcade_track2p_stage5_table, &arcade_track2p_stage5_table, &arcade_track2p_stage5_table,
+    &arcade_track2p_stage5_table, &arcade_track2p_stage5_table, &arcade_track2p_stage5_table,
+    &arcade_track2p_stage5_table, &arcade_track2p_stage5_table, &arcade_track2p_stage5_table,
+    &arcade_track2p_stage5_table, &arcade_track2p_stage5_table, &arcade_track2p_stage5_table,
+    &arcade_track2p_stage5_table, &arcade_track2p_stage5_table
+};
+StLevelData *arcade_radicaltable[] = {
+    &arcade_unlimited_stage1_table, &arcade_unlimited_stage2_table, &arcade_unlimited_stage3_table,
+    &arcade_unlimited_stage4_table, &arcade_unlimited_stage5_table, &arcade_unlimited_stage6_table,
+    &arcade_unlimited_stage7_table, &arcade_unlimited_stage7_table, &arcade_unlimited_stage7_table,
+    &arcade_unlimited_stage7_table, &arcade_unlimited_transform_table, &arcade_unlimited_stage7_table,
+    &arcade_unlimited_stage7_table, &arcade_unlimited_stage7_table, &arcade_unlimited_stage7_table,
+    &arcade_unlimited_stage7_table, &arcade_unlimited_stage7_table, &arcade_unlimited_stage7_table,
+    &arcade_unlimited_stage7_table, &arcade_unlimited_stage7_table, &arcade_unlimited_transform_table
+};
+StLevelData *arcade_unlimitedtable[] = {
+    &arcade_unlimited_stage1_table, &arcade_unlimited_stage2_table, &arcade_unlimited_stage3_table,
+    &arcade_unlimited_stage4_table, &arcade_unlimited_stage5_table, &arcade_unlimited_stage6_table,
+    &arcade_unlimited_stage7_table, &arcade_unlimited_stage8_table, &arcade_unlimited_stage9_table,
+    &arcade_unlimited_stage10_table, &arcade_unlimited_stage10_table, &arcade_unlimited_stage10_table,
+    &arcade_unlimited_stage10_table, &arcade_unlimited_stage10_table, &arcade_unlimited_stage10_table,
+    &arcade_unlimited_stage10_table, &arcade_unlimited_stage10_table, &arcade_unlimited_stage10_table,
+    &arcade_unlimited_stage10_table, &arcade_unlimited_stage10_table, &arcade_unlimited_transform_table
+};
+StLevelData *arcade_unlimitedtable2P[] = {
+    &arcade_unlimited2p_stage1_table, &arcade_unlimited2p_stage2_table, &arcade_unlimited2p_stage3_table,
+    &arcade_unlimited2p_stage4_table, &arcade_unlimited2p_stage5_table, &arcade_unlimited2p_stage5_table,
+    &arcade_unlimited2p_stage5_table, &arcade_unlimited2p_stage5_table, &arcade_unlimited2p_stage5_table,
+    &arcade_unlimited2p_stage5_table, &arcade_unlimited2p_stage5_table, &arcade_unlimited2p_stage5_table,
+    &arcade_unlimited2p_stage5_table, &arcade_unlimited2p_stage5_table, &arcade_unlimited2p_stage5_table,
+    &arcade_unlimited2p_stage5_table, &arcade_unlimited2p_stage5_table, &arcade_unlimited2p_stage5_table,
+    &arcade_unlimited2p_stage5_table, &arcade_unlimited2p_stage5_table
+};
+static int IsDirtyData = 0;
+static StLevelData workLevelData;
+static int select_car[16];
+
+/*
+================
+ReflashWorkTable
+
+Empties the table of the stage that is being played, so that GetGameTable() looks it up anew
+================
+*/
+void ReflashWorkTable(void)
+{
+    int cnt;
+
+    IsDirtyData = 0;
+    for (cnt = 0; cnt < 32; cnt++) {
+        memset(&workLevelData, 0, sizeof(workLevelData));
+    }
+}
+
+static int randomCourse_table[] = {
+    GT_CONTENTS_COURSE_SUNDAY_FORUM1, GT_CONTENTS_COURSE_SUNDAY_FORUM2, GT_CONTENTS_COURSE_COUNTRY_PARK, GT_CONTENTS_COURSE_TOWN_PARK1,
+    GT_CONTENTS_COURSE_TOWN_PARK2, GT_CONTENTS_COURSE_CONVENTION_HALL, GT_CONTENTS_COURSE_MARIN_PARK1, GT_CONTENTS_COURSE_MARIN_PARK2,
+    GT_CONTENTS_COURSE_MARIN_HALL, GT_CONTENTS_COURSE_SLUM_PARK1, GT_CONTENTS_COURSE_SLUM_PARK2, GT_CONTENTS_COURSE_OUTLOW_HALL,
+    GT_CONTENTS_COURSE_SUPER_FORUM1, GT_CONTENTS_COURSE_SUPER_FORUM2, GT_CONTENTS_COURSE_SUPER_SHOWARENA
+};
+
+/*
+================
+CreateRandomCourse
+
+Draws the course of a stage whose table leaves it to chance: one that none of the stages before it had.
+================
+*/
+static void CreateRandomCourse(int stage)
+{
+    static int select_map[16];    // the numbers that were drawn for the stages so far
+    int handle;
+    int count;
+    int cnt;
+
+    handle = workLevelData.stage;
+    count = 0;
+    if (handle == GT_CONTENTS_COURSE_RANDOM) {
+        while (1) {
+            handle = RndGen() % 15;
+            for (cnt = 0; cnt < stage; cnt++) {
+                if (handle != select_map[cnt]) {
+                    count++;    // BUG: never set back to 0, so a second draw is taken even when an earlier stage had it
+                }
+            }
+            if (count >= stage) {
+                select_map[stage] = handle;
+                break;
+            }
+        }
+        workLevelData.stage = randomCourse_table[select_map[stage]];
+    }
+}
+
+static int g_randomCourse = 0;
+
+/*
+================
+ChoiceRandomCourse
+
+Returns a course drawn by lot, not the same one twice running
+================
+*/
+int ChoiceRandomCourse(void)
+{
+    int rnd;
+
+    while (1) {
+        rnd = randomCourse_table[RndGen() % 15];
+        if (g_randomCourse != rnd) {
+            g_randomCourse = rnd;
+            break;
+        }
+    }
+    return rnd;
+}
+
+static int randamCar_normal_table[] = {
+    GT_CONTENTS_CAR_IMP61, GT_CONTENTS_CAR_IMP63, GT_CONTENTS_CAR_IMP64, GT_CONTENTS_CAR_MIMP59, GT_CONTENTS_CAR_IMP62, GT_CONTENTS_CAR_IMP58,
+    GT_CONTENTS_CAR_IMP59, GT_CONTENTS_CAR_MARKV, GT_CONTENTS_CAR_DEVIL, GT_CONTENTS_CAR_TOUN, GT_CONTENTS_CAR_J_LOW, GT_CONTENTS_CAR_MONTE,
+    GT_CONTENTS_CAR_GANG
+};
+
+static int randomCar_radical_table[] = {
+    GT_CONTENTS_CAR_D_21, GT_CONTENTS_CAR_B_22, GT_CONTENTS_CAR_C_15, GT_CONTENTS_CAR_C_31
+};
+
+static int hopgame_stage1_rank_groupA[] = {
+    GT_CONTENTS_CAR_D_21, GT_CONTENTS_CAR_GANG, GT_CONTENTS_CAR_J_LOW, GT_CONTENTS_CAR_MONTE
+};
+
+static int hopgame_stage1_rank_groupB[] = {
+    GT_CONTENTS_CAR_TOUN, GT_CONTENTS_CAR_IMP62, GT_CONTENTS_CAR_C_15, GT_CONTENTS_CAR_IMP61, GT_CONTENTS_CAR_IMP64
+};
+
+static int hopgame_stage1_rank_groupC[] = {
+    GT_CONTENTS_CAR_IMP59, GT_CONTENTS_CAR_MIMP59, GT_CONTENTS_CAR_IMP58, GT_CONTENTS_CAR_IMP63
+};
+
+static int hopgame_stage1_rank_groupD[] = {
+    GT_CONTENTS_CAR_C_31, GT_CONTENTS_CAR_DEVIL, GT_CONTENTS_CAR_B_22, GT_CONTENTS_CAR_MARKV
+};
+
+static int *hopgame_stage1_rank[] = {
+    hopgame_stage1_rank_groupA, hopgame_stage1_rank_groupB, hopgame_stage1_rank_groupC, hopgame_stage1_rank_groupD
+};
+
+static int hopgame_stage2_rank_groupA[] = {
+    GT_CONTENTS_CAR_D_21, GT_CONTENTS_CAR_GANG, GT_CONTENTS_CAR_J_LOW, GT_CONTENTS_CAR_MONTE
+};
+
+static int hopgame_stage2_rank_groupB[] = {
+    GT_CONTENTS_CAR_TOUN, GT_CONTENTS_CAR_IMP62, GT_CONTENTS_CAR_C_15, GT_CONTENTS_CAR_IMP61, GT_CONTENTS_CAR_IMP64
+};
+
+static int hopgame_stage2_rank_groupC[] = {
+    GT_CONTENTS_CAR_IMP59, GT_CONTENTS_CAR_MIMP59, GT_CONTENTS_CAR_IMP58, GT_CONTENTS_CAR_IMP63
+};
+
+static int hopgame_stage2_rank_groupD[] = {
+    GT_CONTENTS_CAR_C_31, GT_CONTENTS_CAR_DEVIL, GT_CONTENTS_CAR_B_22, GT_CONTENTS_CAR_MARKV
+};
+
+static int *hopgame_stage2_rank[] = {
+    hopgame_stage2_rank_groupA, hopgame_stage2_rank_groupB, hopgame_stage2_rank_groupC, hopgame_stage2_rank_groupD
+};
+
+static int hopgame_stage3_rank_groupA[] = {
+    GT_CONTENTS_CAR_TOUN, GT_CONTENTS_CAR_MONTE, GT_CONTENTS_CAR_MARKV, GT_CONTENTS_CAR_C_15
+};
+
+static int hopgame_stage3_rank_groupB[] = {
+    GT_CONTENTS_CAR_IMP62, GT_CONTENTS_CAR_IMP63, GT_CONTENTS_CAR_IMP59, GT_CONTENTS_CAR_GANG
+};
+
+static int hopgame_stage3_rank_groupC[] = {
+    GT_CONTENTS_CAR_IMP64, GT_CONTENTS_CAR_MIMP59, GT_CONTENTS_CAR_D_21, GT_CONTENTS_CAR_B_22
+};
+
+static int hopgame_stage3_rank_groupD[] = {
+    GT_CONTENTS_CAR_IMP61, GT_CONTENTS_CAR_DEVIL, GT_CONTENTS_CAR_IMP58, GT_CONTENTS_CAR_J_LOW
+};
+
+static int *hopgame_stage3_rank[] = {
+    hopgame_stage3_rank_groupA, hopgame_stage3_rank_groupB, hopgame_stage3_rank_groupC, hopgame_stage3_rank_groupD
+};
+
+static int hopgame_stage4_rank_groupA[] = {
+    GT_CONTENTS_CAR_TOUN, GT_CONTENTS_CAR_MONTE, GT_CONTENTS_CAR_MARKV, GT_CONTENTS_CAR_C_15
+};
+
+static int hopgame_stage4_rank_groupB[] = {
+    GT_CONTENTS_CAR_IMP62, GT_CONTENTS_CAR_IMP63, GT_CONTENTS_CAR_IMP59, GT_CONTENTS_CAR_GANG
+};
+
+static int hopgame_stage4_rank_groupC[] = {
+    GT_CONTENTS_CAR_IMP64, GT_CONTENTS_CAR_MIMP59, GT_CONTENTS_CAR_D_21, GT_CONTENTS_CAR_B_22
+};
+
+static int hopgame_stage4_rank_groupD[] = {
+    GT_CONTENTS_CAR_IMP61, GT_CONTENTS_CAR_DEVIL, GT_CONTENTS_CAR_IMP58, GT_CONTENTS_CAR_J_LOW
+};
+
+static int *hopgame_stage4_rank[] = {
+    hopgame_stage4_rank_groupA, hopgame_stage4_rank_groupB, hopgame_stage4_rank_groupC, hopgame_stage4_rank_groupD
+};
+
+static int hopgame_stage5_rank_groupA[] = {
+    GT_CONTENTS_CAR_TOUN, GT_CONTENTS_CAR_MONTE, GT_CONTENTS_CAR_MARKV, GT_CONTENTS_CAR_C_15
+};
+
+static int hopgame_stage5_rank_groupB[] = {
+    GT_CONTENTS_CAR_IMP62, GT_CONTENTS_CAR_IMP63, GT_CONTENTS_CAR_IMP59, GT_CONTENTS_CAR_GANG
+};
+
+static int hopgame_stage5_rank_groupC[] = {
+    GT_CONTENTS_CAR_IMP64, GT_CONTENTS_CAR_MIMP59, GT_CONTENTS_CAR_D_21, GT_CONTENTS_CAR_B_22
+};
+
+static int hopgame_stage5_rank_groupD[] = {
+    GT_CONTENTS_CAR_IMP61, GT_CONTENTS_CAR_DEVIL, GT_CONTENTS_CAR_IMP58, GT_CONTENTS_CAR_J_LOW
+};
+
+static int *hopgame_stage5_rank[] = {
+    hopgame_stage5_rank_groupA, hopgame_stage5_rank_groupB, hopgame_stage5_rank_groupC, hopgame_stage5_rank_groupD
+};
+
+static int randamCar_rankA_group[] = {
+    GT_CONTENTS_CAR_IMP61, GT_CONTENTS_CAR_IMP64, GT_CONTENTS_CAR_C_15, GT_CONTENTS_CAR_IMP58, GT_CONTENTS_CAR_IMP63, GT_CONTENTS_CAR_D_21
+};
+
+static int randamCar_rankB_group[] = {
+    GT_CONTENTS_CAR_GANG, GT_CONTENTS_CAR_MIMP59, GT_CONTENTS_CAR_IMP62
+};
+
+static int randamCar_rankC_group[] = {
+    GT_CONTENTS_CAR_MONTE, GT_CONTENTS_CAR_DEVIL, GT_CONTENTS_CAR_J_LOW, GT_CONTENTS_CAR_IMP59, GT_CONTENTS_CAR_B_22
+};
+
+static int randamCar_rankD_group[] = {
+    GT_CONTENTS_CAR_TOUN, GT_CONTENTS_CAR_MARKV, GT_CONTENTS_CAR_C_31
+};
+
+static int *randomCar_ranking_group[] =
+        { randamCar_rankA_group, randamCar_rankB_group, randamCar_rankC_group, randamCar_rankD_group };
+
+/*
+================
+CheckCarRanking
+
+Returns the group that a car is in, 0 to 3, or -1
+================
+*/
+static int CheckCarRanking(int carID)
+{
+    int rankCnt;
+    int tableCnt;
+
+    for (tableCnt = 0; tableCnt < 4; tableCnt++) {
+        for (rankCnt = 0; rankCnt < 6; rankCnt++) {    // BUG: three of the tables are shorter, and the search goes on into the next one
+            if (carID == randomCar_ranking_group[tableCnt][rankCnt]) {
+                return tableCnt;
+            }
+        }
+    }
+    return -1;
+}
+
+/*
+================
+CheckCarRanking_HopGame
+
+The same for the hopping game, whose tables depend on the stage. Returns 2 for a car that is in none of them.
+================
+*/
+static int CheckCarRanking_HopGame(int carID)
+{
+    int rankCnt;
+    int tableCnt;
+    int *targetTable;
+
+    for (tableCnt = 0; tableCnt < 4; tableCnt++) {
+        int playCount = TableInterface_Arcade();
+
+        if (playCount == 3) {
+            targetTable = hopgame_stage4_rank[tableCnt];
+        } else if (playCount == 4) {
+            targetTable = hopgame_stage5_rank[tableCnt];
+        } else {
+            targetTable = hopgame_stage3_rank[tableCnt];
+        }
+        for (rankCnt = 0; rankCnt < 4; rankCnt++) {
+            if (carID == targetTable[rankCnt]) {
+                return tableCnt;
+            }
+        }
+    }
+    return 2;
+}
+
+static int randamCar_rankA_playtable[] = {
+    GT_CONTENTS_CAR_IMP61, GT_CONTENTS_CAR_IMP64, GT_CONTENTS_CAR_IMP63, GT_CONTENTS_CAR_IMP58, GT_CONTENTS_CAR_MIMP59, GT_CONTENTS_CAR_D_21
+};
+
+static int randamCar_rankB_playtable[] = {
+    GT_CONTENTS_CAR_MONTE, GT_CONTENTS_CAR_GANG, GT_CONTENTS_CAR_IMP62, GT_CONTENTS_CAR_DEVIL, GT_CONTENTS_CAR_IMP59, GT_CONTENTS_CAR_C_15
+};
+
+static int randamCar_rankC_playtable[] = {
+    GT_CONTENTS_CAR_MONTE, GT_CONTENTS_CAR_DEVIL, GT_CONTENTS_CAR_J_LOW, GT_CONTENTS_CAR_MARKV, GT_CONTENTS_CAR_TOUN, GT_CONTENTS_CAR_C_31
+};
+
+static int randamCar_rankD_playtable[] = {
+    GT_CONTENTS_CAR_TOUN, GT_CONTENTS_CAR_MARKV, GT_CONTENTS_CAR_DEVIL, GT_CONTENTS_CAR_J_LOW, GT_CONTENTS_CAR_MONTE, GT_CONTENTS_CAR_C_31
+};
+
+static int *randomCar_ranking_playtable[] = {
+    randamCar_rankA_playtable, randamCar_rankB_playtable, randamCar_rankC_playtable, randamCar_rankD_playtable
+};
+
+static int randamCar_rankA_playdancetable[] = {
+    GT_CONTENTS_CAR_IMP61, GT_CONTENTS_CAR_IMP64, GT_CONTENTS_CAR_IMP63, GT_CONTENTS_CAR_IMP58, GT_CONTENTS_CAR_MIMP59
+};
+
+static int randamCar_rankB_playdancetable[] = {
+    GT_CONTENTS_CAR_MONTE, GT_CONTENTS_CAR_GANG, GT_CONTENTS_CAR_IMP62, GT_CONTENTS_CAR_DEVIL, GT_CONTENTS_CAR_IMP59
+};
+
+static int randamCar_rankC_playdancetable[] = {
+    GT_CONTENTS_CAR_MONTE, GT_CONTENTS_CAR_DEVIL, GT_CONTENTS_CAR_J_LOW, GT_CONTENTS_CAR_MARKV, GT_CONTENTS_CAR_TOUN
+};
+
+static int randamCar_rankD_playdancetable[] = {
+    GT_CONTENTS_CAR_TOUN, GT_CONTENTS_CAR_MARKV, GT_CONTENTS_CAR_DEVIL, GT_CONTENTS_CAR_J_LOW, GT_CONTENTS_CAR_MONTE
+};
+
+static int *randomCar_ranking_playdancetable[] = {
+    randamCar_rankA_playdancetable, randamCar_rankB_playdancetable, randamCar_rankC_playdancetable,
+    randamCar_rankD_playdancetable
+};
+
+/*
+================
+CalculateRandomCar_DanceGame
+
+Returns the five opponents that suit a car in the dancing game
+================
+*/
+static int *CalculateRandomCar_DanceGame(int carID)
+{
+    int rank = CheckCarRanking(carID);    // our name
+
+    return randomCar_ranking_playdancetable[rank];
+}
+
+static int randamCar_rankA_playhoptable[] = {
+    GT_CONTENTS_CAR_TOUN, GT_CONTENTS_CAR_MONTE, GT_CONTENTS_CAR_MARKV, GT_CONTENTS_CAR_IMP63, GT_CONTENTS_CAR_IMP62
+};
+
+static int randamCar_rankB_playhoptable[] = {
+    GT_CONTENTS_CAR_IMP62, GT_CONTENTS_CAR_IMP63, GT_CONTENTS_CAR_IMP59, GT_CONTENTS_CAR_GANG, GT_CONTENTS_CAR_MIMP59
+};
+
+static int randamCar_rankC_playhoptable[] = {
+    GT_CONTENTS_CAR_IMP64, GT_CONTENTS_CAR_MIMP59, GT_CONTENTS_CAR_IMP61, GT_CONTENTS_CAR_DEVIL, GT_CONTENTS_CAR_IMP58
+};
+
+static int randamCar_rankD_playhoptable[] = {
+    GT_CONTENTS_CAR_MIMP59, GT_CONTENTS_CAR_IMP61, GT_CONTENTS_CAR_DEVIL, GT_CONTENTS_CAR_IMP58, GT_CONTENTS_CAR_J_LOW
+};
+
+static int *randomCar_ranking_playhoptable[] = {
+    randamCar_rankA_playhoptable, randamCar_rankB_playhoptable, randamCar_rankC_playhoptable,
+    randamCar_rankD_playhoptable
+};
+
+/*
+================
+CalculateRandomCar_HopGame
+
+Returns the five opponents that suit a car in the hopping game
+================
+*/
+static int *CalculateRandomCar_HopGame(int carID)
+{
+    int rank = CheckCarRanking_HopGame(carID);    // our name
+
+    return randomCar_ranking_playhoptable[rank];
+}
+
+/*
+================
+CalculateRandomCar_NormalGame
+
+Returns the six opponents that suit a car in the other games
+================
+*/
+static int *CalculateRandomCar_NormalGame(int carID)
+{
+    int rank = CheckCarRanking(carID);    // our name
+
+    return randomCar_ranking_playtable[rank];
+}
+
+static int s_tempRandomCar = 0;
+
+/*
+================
+CalculateRandomCar
+
+Draws the opponent's car for the present stage of the arcade game: one that suits the player's car, that no other stage had, and that is neither the
+player's nor the last one drawn.
+================
+*/
+int CalculateRandomCar(int carID)
+{
+    StMODEIF_ARCADE *arc;
+    int handle;
+    int rnd;
+    int count;
+    int cnt;
+    int maxStage;
+    int playCount;
+    int *targetTable;
+
+    count = 0;
+    arc = TableInterface_ArcadeMode();
+    playCount = TableInterface_Arcade();
+    maxStage = TableInterface_ArcadePlayMax(TableInterface_Mode()->gamePlay);
+    if (arc->mode == 1) {           // dancing
+        targetTable = CalculateRandomCar_DanceGame(carID);
+    } else if (arc->mode == 0) {    // hopping
+        targetTable = CalculateRandomCar_HopGame(carID);
+    } else {
+        targetTable = CalculateRandomCar_NormalGame(carID);
+    }
+    while (1) {
+        if (arc->mode == 2) {    // radical
+            handle = randomCar_radical_table[RndGen() % 4];
+        } else {
+            if (arc->mode == 0 || arc->mode == 1) {
+                while (1) {
+                    rnd = targetTable[RndGen() % 5];
+                    for (cnt = 0; cnt < maxStage; cnt++) {
+                        if (rnd != select_car[cnt]) {
+                            count++;    // BUG: never set back to 0, so a second draw is taken even when the car was there before
+                        }
+                    }
+                    if (count >= maxStage) {
+                        select_car[playCount] = rnd;
+                        break;
+                    }
+                }
+                handle = select_car[playCount];
+            } else {
+                while (1) {
+                    rnd = targetTable[RndGen() % 6];
+                    for (cnt = 0; cnt < maxStage; cnt++) {
+                        if (rnd != select_car[cnt]) {
+                            count++;    // BUG: never set back to 0, so a second draw is taken even when the car was there before
+                        }
+                    }
+                    if (count >= maxStage) {
+                        select_car[playCount] = rnd;
+                        break;
+                    }
+                }
+                handle = select_car[playCount];
+            }
+        }
+        if (handle != carID && handle != s_tempRandomCar) {
+            s_tempRandomCar = handle;
+            break;
+        }
+    }
+    return handle;
+}
+
+/*
+================
+ChoiceRandomCar
+
+Returns an ordinary car drawn by lot, not the same one twice running
+================
+*/
+int ChoiceRandomCar(void)
+{
+    static int g_randomCar;
+    int rnd;
+
+    while (1) {
+        rnd = randamCar_normal_table[RndGen() % 13];
+        if (g_randomCar != rnd) {
+            g_randomCar = rnd;
+            break;
+        }
+    }
+    return rnd;
+}
+
+/*
+================
+CreateRandomColor
+
+Draws the colour of the opponent's car when the table leaves it to chance
+================
+*/
+void CreateRandomColor(void)
+{
+    int handle;
+    int rr;
+
+    handle = workLevelData.enmColor;
+    if (handle == GT_RESOURCE_COLOR_RANDOM) {
+        rr = GameTable_GetCarColorMax(workLevelData.enmCar);
+        workLevelData.enmColor = RndGen() % rr;
+    }
+}
+
+/*
+================
+CalculateRandomColor
+
+Returns a colour for a car, drawn by lot.
+Four of the cars never get colour 0.
+================
+*/
+int CalculateRandomColor(int carID)
+{
+    int rr;
+    int sampling;
+
+    rr = GameTable_GetCarColorMax(carID);
+retry:
+    sampling = RndGen() % rr;
+    if (sampling > GameTable_GetCarColorMax(carID)) {
+        sampling = 0;
+    }
+    if (carID == GT_CONTENTS_CAR_IMP61) {
+        if (sampling == 0) {
+            goto retry;
+        }
+    } else if (carID == GT_CONTENTS_CAR_IMP63) {
+        if (sampling == 0) {
+            goto retry;
+        }
+    } else if (carID == GT_CONTENTS_CAR_IMP64) {
+        if (sampling == 0) {
+            goto retry;
+        }
+    } else if (carID == GT_CONTENTS_CAR_MIMP59) {
+        if (sampling == 0) {
+            goto retry;
+        }
+    }
+    return sampling;
+}
+
+/*
+================
+ChoiceRandomColor
+
+The same as CalculateRandomColor()
+================
+*/
+int ChoiceRandomColor(int carID)
+{
+    return CalculateRandomColor(carID);
+}
+
+/*
+================
+CreateRandomPic
+
+Empty. Nothing in the game calls it.
+================
+*/
+void CreateRandomPic(void)
+{
+}
+
+/*
+================
+CreateRandomCutom
+
+Draws the parts at the front and the rear of the opponent's car, 0 or 2, when the table leaves them to chance
+================
+*/
+void CreateRandomCutom(void)
+{
+    int cnt;
+    int *pTarget;
+
+    for (cnt = 0; cnt < 2; cnt++) {
+        pTarget = cnt == 1 ? &workLevelData.enmRearMod : &workLevelData.enmFrontMod;
+        if (*pTarget == 21) {    // "any", as GT_CONTENTS_COURSE_RANDOM; no table has it
+            *pTarget = RndGen() & 2;
+        }
+    }
+}
+
+static int _contents_statictable_randomtransform[] = {
+    PERF_DANCEEVENT_TRANSFORM, PERF_DANCEEVENT_FRONTDANCE, PERF_DANCEEVENT_BEDDANCE
+};
+
+/*
+================
+GameTable_ChallengeRandomTransform
+
+Draws one of the transform steps, not the same one twice running
+================
+*/
+int GameTable_ChallengeRandomTransform(void)
+{
+    static int randomSet1Check;
+    int rr;
+
+    while (1) {
+        rr = _contents_statictable_randomtransform[RndGen() % 3];
+        if (randomSet1Check != rr) {
+            randomSet1Check = rr;
+            break;
+        }
+    }
+    return rr;
+}
+
+static int _contents_statictable_randombunny[] = {
+    PERF_DANCEEVENT_PANCAKE, PERF_DANCEEVENT_BUNNYHOP, PERF_DANCEEVENT_SHRIMPBACK, PERF_DANCEEVENT_BUNNYHOP
+};
+
+/*
+================
+GameTable_ChallengeRandomBunny
+
+Draws a pancake, a bunny hop or a shrimp back, not the same one twice running
+================
+*/
+int GameTable_ChallengeRandomBunny(void)
+{
+    static int randomSet1Check;
+    int rr;
+
+    while (1) {
+        rr = _contents_statictable_randombunny[RndGen() % 4];
+        if (randomSet1Check != rr) {
+            randomSet1Check = rr;
+            break;
+        }
+    }
+    return rr;
+}
+
+static int _contents_statictable_randomset1[] = {
+    PERF_DANCEEVENT_FOURWHEELHOP, PERF_DANCEEVENT_FRONTHOP, PERF_DANCEEVENT_REARHOP, PERF_DANCEEVENT_PANCAKE
+};
+
+/*
+================
+GameTable_ChallengeRandomSet1
+
+Draws one of the four simple hops, not the same one twice running
+================
+*/
+int GameTable_ChallengeRandomSet1(void)
+{
+    static int randomSet1Check;
+    int rr;
+
+    while (1) {
+        rr = _contents_statictable_randomset1[RndGen() % 4];
+        if (randomSet1Check != rr) {
+            randomSet1Check = rr;
+            break;
+        }
+    }
+    return rr;
+}
+
+static int _contents_statictable_randomset2[] = {
+    PERF_DANCEEVENT_FRONTBACKSEESAW, PERF_DANCEEVENT_SIDESEESAW, PERF_DANCEEVENT_FRONTBACKSEESAW, PERF_DANCEEVENT_SIDESEESAW
+};
+
+/*
+================
+GameTable_ChallengeRandomSet2
+
+Draws one of two seesaws, not the same one twice running
+================
+*/
+int GameTable_ChallengeRandomSet2(void)
+{
+    static int randomSet2Check;
+    int rr;
+
+    while (1) {
+        rr = _contents_statictable_randomset2[RndGen() % 4];
+        if (randomSet2Check != rr) {
+            randomSet2Check = rr;
+            break;
+        }
+    }
+    return rr;
+}
+
+static int _contents_statictable_randomset3[] = {
+    PERF_DANCEEVENT_RTW, PERF_DANCEEVENT_OCTOPUS, PERF_DANCEEVENT_SPIDER_CRAW, PERF_DANCEEVENT_DADAKKO
+};
+
+/*
+================
+GameTable_ChallengeRandomSet3
+
+Draws round the world, octopus, spider crawl or dadakko, not the same one twice running
+================
+*/
+int GameTable_ChallengeRandomSet3(void)
+{
+    static int randomSet3Check;
+    int rr;
+
+    while (1) {
+        rr = _contents_statictable_randomset3[RndGen() % 4];
+        if (randomSet3Check != rr) {
+            randomSet3Check = rr;
+            break;
+        }
+    }
+    return rr;
+}
+
+static int _contents_statictable_randomset4[] = {
+    PERF_DANCEEVENT_FRONTFINISH, PERF_DANCEEVENT_SIDEFINISH, PERF_DANCEEVENT_FRONTFINISH, PERF_DANCEEVENT_SIDEFINISH, PERF_DANCEEVENT_FRONTFINISH,
+    PERF_DANCEEVENT_SIDEFINISH, PERF_DANCEEVENT_FRONTFINISH, PERF_DANCEEVENT_SIDEFINISH
+};
+
+/*
+================
+GameTable_ChallengeRandomSet4
+
+Draws one of two finishes
+================
+*/
+int GameTable_ChallengeRandomSet4(void)
+{
+    int rr;    // our name
+
+    while (1) {
+        rr = _contents_statictable_randomset4[RndGen() % 8];
+        break;
+    }
+    return rr;
+}
+
+/*
+================
+CreateRandomMenu
+
+Puts a real step in the place of each PERF_DANCEEVENT_RANDOM_... of the stage's table, never the same one in two rounds running.
+================
+*/
+void CreateRandomMenu(void)
+{
+    int cnt;
+    int handle;
+    int work;
+
+    for (cnt = 0; cnt < workLevelData.roundMax; cnt++) {
+        handle = workLevelData.round[cnt].play_dance;
+        while (1) {
+            work = -1;
+            switch (handle) {
+            case PERF_DANCEEVENT_RANDOM_TRANSFORM:
+                work = GameTable_ChallengeRandomTransform();
+                break;
+            case PERF_DANCEEVENT_RANDOM_BUNNY:
+                work = GameTable_ChallengeRandomBunny();
+                break;
+            case PERF_DANCEEVENT_RANDOM_SET1:
+                work = GameTable_ChallengeRandomSet1();
+                break;
+            case PERF_DANCEEVENT_RANDOM_SET2:
+                work = GameTable_ChallengeRandomSet2();
+                break;
+            case PERF_DANCEEVENT_RANDOM_SET3:
+                work = GameTable_ChallengeRandomSet3();
+                break;
+            case PERF_DANCEEVENT_RANDOM_SET4:
+                work = GameTable_ChallengeRandomSet4();
+                break;
+            }
+            if (work == -1) {
+                break;
+            }
+            if (cnt <= 0) {
+                workLevelData.round[cnt].play_dance = work;
+                break;
+            }
+            if (workLevelData.round[cnt - 1].play_dance != work) {
+                workLevelData.round[cnt].play_dance = work;
+                break;
+            }
+        }
+    }
+}
+
+/*
+================
+CreateGameTable
+
+Fetches the table of a stage and draws what it leaves to chance. GetGameTable() returns the result until ReflashWorkTable() is called.
+With arcade_vs_mode the table is that of the stage two to four further on, by lot.
+================
+*/
+void CreateGameTable(int gameMode, int gamePlay, int area, int stage)
+{
+    int offsetStage;
+    StLevelData *levelData;    // our name
+
+    offsetStage = 0;
+    if (tTitleSaveGame.arcade_vs_mode == 1) {
+        offsetStage = rand() % 3 + 2;
+    }
+    levelData = GetGameTable(gameMode, gamePlay, area, stage + offsetStage);
+    workLevelData = *levelData;
+    CreateRandomMenu();
+    CreateRandomCourse(stage);
+    CreateRandomColor();
+    CreateRandomCutom();
+    IsDirtyData = 1;
+}
+
+/*
+================
+Choice_ScenarioTableData_BobEvent
+
+Returns the table of a stage of the story, for the event with Bob
+================
+*/
+static StLevelData *Choice_ScenarioTableData_BobEvent(int gameMode, int gamePlay, int area, int stage)
+{
+    StLevelData *pLevel;
+    int eventCount;
+
+    eventCount = 0;
+    if (stage == 3) {
+        eventCount = TableInterface_ScenarioPlayCount();
+    }
+    switch (area) {
+    default:
+    case GT_RESOUTCE_AREA_TRANING:
+        pLevel = traning_bobevent_table[stage];
+        break;
+    case GT_RESOURCE_AREA_BEGINER:
+        pLevel = beginer_bobevent_table[stage];
+        break;
+    case GT_RESOURCE_AREA_MINOR:
+        pLevel = minor_bobevent_table[stage];
+        break;
+    case GT_RESOURCE_AREA_MAJOR:
+        pLevel = major_bobevent_table[stage];
+        break;
+    case GT_RESOURCE_AREA_SLUM:
+        pLevel = slum_bobevent_table[stage];
+        break;
+    case GT_RESOURCE_AREA_RADICAL:
+        pLevel = radical_bobevent_table[stage + eventCount];
+        break;
+    }
+    return pLevel;
+}
+
+/*
+================
+Choice_ScenarioTableData
+
+Returns the table of a stage of the story. The fourth stage of an area has several tables, one for each time that it is played.
+================
+*/
+static StLevelData *Choice_ScenarioTableData(int gameMode, int gamePlay, int area, int stage)
+{
+    StLevelData *pLevel;
+    int eventCount;
+
+    eventCount = 0;
+    if (TableInterface_IsBobEvent()) {
+        pLevel = Choice_ScenarioTableData_BobEvent(gameMode, gamePlay, area, stage);
+        return pLevel;
+    }
+    if (stage == 3) {
+        eventCount = TableInterface_ScenarioPlayCount();
+    }
+    switch (area) {
+    default:
+    case GT_RESOUTCE_AREA_TRANING:
+        pLevel = traning_table[stage + eventCount];
+        break;
+    case GT_RESOURCE_AREA_BEGINER:
+        pLevel = beginer_table[stage + eventCount];
+        break;
+    case GT_RESOURCE_AREA_MINOR:
+        pLevel = minor_table[stage + eventCount];
+        break;
+    case GT_RESOURCE_AREA_MAJOR:
+        pLevel = major_table[stage + eventCount];
+        break;
+    case GT_RESOURCE_AREA_SLUM:
+        pLevel = slum_table[stage + eventCount];
+        break;
+    case GT_RESOURCE_AREA_RADICAL:
+        pLevel = radical_table[stage + eventCount];
+        break;
+    }
+    return pLevel;
+}
+
+/*
+================
+Choice_ArcadeTableData
+
+Returns the table of a stage of the arcade game
+================
+*/
+StLevelData *Choice_ArcadeTableData(int gameMode, int gamePlay, int area, int stage)
+{
+    StLevelData *pLevel;
+
+    switch (gamePlay) {
+    default:
+    case 1:    // dancing
+        pLevel = arcade_dancetable[stage];
+        break;
+    case 0:    // hopping
+        pLevel = arcade_hoptable[stage];
+        break;
+    case 2:    // radical
+        pLevel = arcade_tracktable[stage];
+        break;
+    case 3:    // unlimited
+        pLevel = arcade_unlimitedtable[stage];
+        break;
+    }
+    return pLevel;
+}
+
+/*
+================
+Choice_ArcadeTableData2P
+
+The same for two players. Nothing in the game calls it.
+================
+*/
+StLevelData *Choice_ArcadeTableData2P(int gameMode, int gamePlay, int area, int stage)
+{
+    StLevelData *pLevel;
+
+    switch (gamePlay) {
+    default:
+    case 1:    // dancing
+        pLevel = arcade_dancetable2P[stage];
+        break;
+    case 0:    // hopping
+        pLevel = arcade_hoptable2P[stage];
+        break;
+    case 2:    // radical
+        pLevel = arcade_tracktable2P[stage];
+        break;
+    case 3:    // unlimited
+        pLevel = arcade_unlimitedtable2P[stage];
+        break;
+    }
+    return pLevel;
+}
+
+/*
+================
+GetGameTable
+
+Returns the table of the stage that CreateGameTable() has made ready, or else the one as it is written down
+================
+*/
+StLevelData *GetGameTable(int gameMode, int gamePlay, int area, int stage)
+{
+    StLevelData *levelData;
+
+    if (IsDirtyData == 1) {
+        levelData = &workLevelData;
+    } else if (gameMode == GT_GAMEMODE_SCENARIO) {
+        levelData = Choice_ScenarioTableData(gameMode, gamePlay, area, stage);
+    } else {
+        levelData = Choice_ArcadeTableData(gameMode, gamePlay, area, stage);
+    }
+    return levelData;
+}
+
+/*
+================
+SetGameTable
+
+Does nothing. Nothing in the game calls it.
+================
+*/
+int SetGameTable(int gameMode, int area, int stage)
+{
+    return 1;
+}
+
+StRoundDisplay roundDisplayList[] = {
+    { "NO DATA", 1, { 2 }, 1, 1, 0, 0 },
+    { "FRONT HOP", 1, { 2 }, 1, 0, 0, 2 },
+    { "REAR HOP", 1, { 1 }, 1, 3, 1, 3 },
+    { "4WHEEL HOP", 4, { 2, 0, 1, 3 }, 1, 1, 0, 4 },
+    { "PAN CAKE", 4, { 10, 11, 12, 13 }, 1, 1, 0, 4 },
+    { "JUGGLE LEFT", 2, { 10, 13 }, 0, 1, 0, 10 },
+    { "JUGGLE RIGHT", 2, { 11, 12 }, 0, 1, 0, 9 },
+    { "SIDE TO SIDE", 2, { 3 }, 0, 1, 0, 5 },
+    { "BUNNY HOP", 4, { 2, 2, 2, 1 }, 0, 1, 0, 6 },
+    { "SHRIMP BACK", 4, { 1, 1, 1, 2 }, 0, 3, 1, 7 },
+    { "FRONT TO BACK", 2, { 2, 1 }, 0, 1, 0, 8 },
+    { "BACK TO FRONT", 2, { 1, 2 }, 0, 3, 1, 8 },
+    { "OCTOPUS", 4, { 2, 0, 1, 3 }, 0, 1, 0, 11 },
+    { "SPIDER CROW", 4, { 2, 3, 1 }, 0, 1, 0, 11 },
+    { "FRONTBACK SEESAW", 4, { 10, 11, 13, 12 }, 4, 1, 0, 8 },
+    { "REARBACK SEESAW", 4, { 10, 11, 13, 12 }, 4, 3, 1, 8 },
+    { "SIDE SEESAW", 4, { 10, 11, 13, 12 }, 5, 1, 0, 5 },
+    { "ROUND THE WORLD", 4, { 10, 11, 13, 12 }, 0, 1, 0, 11 },
+    { "DADAKKO", 4, { 0, 1, 2, 3 }, 3, 1, 0, 11 },
+    { "TRANSFORM", 0, { 0 }, 0, 4, 0, 14 },
+    { "FRONT DANCE", 0, { 0 }, 0, 4, 0, 14 },
+    { "BED DANCE", 0, { 0 }, 0, 9, 1, 14 },
+    { "FREESTYLE", 0, { 0 }, 1, 1, 0, 11 },
+    { "RANDOM TRANSFORM", 1, { 0 }, 0, 1, 0, 5 },
+    { "RANDOM BUNNY", 1, { 3 }, 0, 1, 0, 5 },
+    { "RANDOM 1", 1, { 0 }, 1, 0, 0, 11 },
+    { "RANDOM 2", 1, { 0 }, 1, 0, 1, 11 },
+    { "RANDOM 3", 1, { 0 }, 1, 0, 0, 11 },
+    { "RANDOM 4", 1, { 0 }, 1, 0, 1, 11 },
+    { "FRONTHOP FINISH", 1, { 2 }, 1, 2, 0, 15 },
+    { "REARHOP FINISH", 1, { 1 }, 1, 3, 1, 3 },
+    { "SIDEHOP FINISH", 2, { 3 }, 0, 1, 2, 16 },
+    { "CANDLESTICK", 1, { 2 }, 1, 1, 2, 0 },
+    { "FREE", 4, { 1, 1, 1, 2 }, 0, 0, 2, 8 },
+    { "SPIDER CRAW", 4, { 2, 1, 2 }, 0, 0, 0, 11 },
+    { "FRONTBACK SEESAW", 2, { 2, 1 }, 0, 0, 2, 8 },
+    { "SIDE SEESAW", 2, { 3 }, 0, 0, 2, 5 },
+    { "FREEHOP", 1, { 0 }, 0, 0, 2, 0 },
+    { "FREEFORM", 1, { 0 }, 1, 0, 2, 0 },
+    { "FREEPLAY", 1, { 0 }, 1, 0, 0, 0 },
+    { "DUMMY TEXT", 1, { 0 }, 0, 0, 0, 0 },
+    { "DUMMY TEXT", 1, { 0 }, 0, 0, 0, 0 },
+    { "DUMMY TEXT", 1, { 0 }, 0, 0, 0, 0 }
+};
+
+/*
+================
+CreateAdvertiseSet
+
+Draws two different cars, their colours and a course for the game that plays by itself
+================
+*/
+StADVERTISEIF CreateAdvertiseSet(void)
+{
+    StADVERTISEIF aif;
+
+    do {
+        aif.p1_car = ChoiceRandomCar();
+        aif.p2_car = ChoiceRandomCar();
+    } while (aif.p1_car == aif.p2_car);
+    aif.p1_car_color = ChoiceRandomColor(aif.p1_car);
+    aif.p2_car_color = ChoiceRandomColor(aif.p2_car);
+    aif.p1_level = 8;
+    aif.p2_level = 8;
+    aif.course = ChoiceRandomCourse();
+    return aif;
+}

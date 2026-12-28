@@ -1,0 +1,10 @@
+{
+  "compilers": "~/ps2-compilers",
+  "cc": "ee-gcc2.96/bin/ee-gcc",
+  "as": "ee-gcc2.96/ee/bin/as",
+  "cflags": "-O2 -g -G8",
+  "asflags": "-g -G8",
+  "original": "/lowrider/",
+  "workdir": "",
+  "encoding": "euc_jp"
+}
