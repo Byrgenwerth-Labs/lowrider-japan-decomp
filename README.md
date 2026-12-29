@@ -1,8 +1,40 @@
-# LowRider - Round the World decompilation (Japan, 2002-11-11)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.svg">
+  <img src="docs/readme/banner-light.svg" alt="LowRider. Japan, 2002. Not all of it left a mark. With the share of its functions and code matched so far." width="100%">
+</picture>
+
+<div align="center">
+
+*A byte-matching decompilation of LowRider - Round the World*<br>
+*(PlayStation 2, Japan): C that the original compiler turns back*<br>
+*into the game's own instructions, function by function.*
+
+</div>
+
+<div align="center">
+
+<sub>[status](docs/status.svg) &nbsp;·&nbsp; [what the code revealed](NOTES.md) &nbsp;·&nbsp; [which C gives which code](docs/idioms.md) &nbsp;·&nbsp; [the source rules](AGENTS.md)</sub>
+
+</div>
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/heading-how-it-works-dark.svg">
+  <img src="docs/readme/heading-how-it-works-light.svg" alt="How it works" width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/how-it-works-dark.svg">
+  <img src="docs/readme/how-it-works-light.svg" alt="The source in src/ is compiled again with the original compiler and options, and compared with the original, function by function." width="100%">
+</picture>
 
 A byte-matching decompilation of **LowRider - Round the World** for the PlayStation 2, SLPS-20245. The game's executable still has the debug info, so types, names, source files and lines are the originals. It is C, and optimised.
 
 **State: finished but for 16 functions.** 3,391 of the 3,407 functions of the game's own code compile to the original's bytes, 562,808 of 570,652 bytes (98.63 %). The others stand in `notes/open/`, each with what still differs and what was tried:
+
+<details>
+<summary><b>The open functions</b></summary>
 
 | Open function | File | Bytes | Differs in | What |
 |---|---|---|---|---|
@@ -23,18 +55,18 @@ A byte-matching decompilation of **LowRider - Round the World** for the PlayStat
 | gamectrl_intro_5game | `prog/5game/5game.c` | 524 | 0 of 131 | what was divided by 120 can't be seen |
 | gamectrl_start_5game | `prog/5game/5game.c` | 440 | 0 of 110 | what was divided by 60 can't be seen |
 
+</details>
+
 In those with 0 every instruction is the original's, but something in them is a guess or missing: it left so little behind that several different statements give the same code. A function that counts as matched can have such a form, too, where the evidence for it is better: NOTES.md, "Accepted forms", has each of them.
 
 NOTES.md says how the compiler was found, what the executable holds, which odd forms the source has and why, and what is still open.
 
-No executable, picture, sound or other file of the game is in this repository, and neither is a compiler. You need your own copy of the game. The texts and tables that stand in the code are here, because the source doesn't match without them. They belong to their owners.
-This is an unofficial project, not connected with the game's developer or publisher, or with anybody whose name it uses.
+<a id="setup"></a>
 
-## What counts
-
-3,407 functions, 570,652 bytes, in 178 C files: all of the game's own code. GCC's library, newlib, Sony's libraries and the programs of vector unit 1 are left out.
-
-## Setup
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/heading-setup-dark.svg">
+  <img src="docs/readme/heading-setup-light.svg" alt="Setup" width="100%">
+</picture>
 
 1. Put the game's executable, `SLPS_202.45`, in `orig/` (8,531,514 bytes). SHA-1: `c0e617785a4c70bb963e9aef72b75fb5d94285bc`
 2. Unpack Sony's compiler `ee-gcc2.96` (2.96-ee-001003-1) into a folder of its name in WSL, and enter the folder above it as "compilers" in `config/toolchain.json`, or set `HH_COMPILERS` in both Windows and WSL (`WSLENV` can hand it on):
@@ -59,7 +91,12 @@ The texts of the game are Japanese. The files here are UTF-8, and the tools hand
 
 You need Python 3.9 or later. `pip install capstone` adds instruction text to the listings.
 
-## Working on a function
+<a id="working-on-a-function"></a>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/heading-working-dark.svg">
+  <img src="docs/readme/heading-working-light.svg" alt="Working on a function" width="100%">
+</picture>
 
 ```
 python tools/show.py Pack_read              # instructions with source lines, variables with registers
@@ -87,7 +124,27 @@ build/bin/rules                             # check src/ against the source rule
 
 A function counts as matched when its length and every instruction are identical, every address points at the same function, variable or constant as in the original, and it declares the same static variables. It must also pass the [match] rules (`rules`); until then it stands in `notes/open/`, not in `src/`.
 
-## Compiler
+<table>
+<tr>
+<td>
+<details>
+<summary><b>The progress map</b></summary>
+
+<img src="docs/status.svg" alt="Progress map" width="780">
+
+<sub>Left: every function in address order; green is matched, yellow-green is open. Right: every source file, sized by its functions, filled from the bottom with its matched share. Grey is assembly in the original, which is counted apart. `python tools/status_chart.py` redraws it from `config/functions.csv` and `notes/open/`.</sub>
+
+<!-- status:figures -->3,391 of 3,407 functions matched (99.53%), 562,808 of 570,652 bytes (98.63%).
+
+</details>
+<details>
+<summary><b>What counts</b></summary>
+
+3,407 functions, 570,652 bytes, in 178 C files: all of the game's own code. GCC's library, newlib, Sony's libraries and the programs of vector unit 1 are left out.
+
+</details>
+<details>
+<summary><b>Compiler</b></summary>
 
 | | |
 |---|---|
@@ -95,7 +152,9 @@ A function counts as matched when its length and every instruction are identical
 | Assembler | its own `as` |
 | Flags | `-O2 -g -G8` for every file |
 
-## Layout
+</details>
+<details>
+<summary><b>Layout</b></summary>
 
 | Path | |
 |---|---|
@@ -116,7 +175,9 @@ A function counts as matched when its length and every instruction are identical
 | `NOTES.md` | what is known about the game and the compiler, and what is open |
 | `AGENTS.md` | the source rules |
 
-## Is the comparison to be trusted?
+</details>
+<details>
+<summary><b>Is the comparison to be trusted?</b></summary>
 
 There are two comparers, `tools/compare.py` and `build/bin/match`, written apart from each other. Two programs test them; run `tools/compare.py` first, and one after the other:
 
@@ -127,8 +188,25 @@ wsl.exe -e build/bin/mutate -s src          # plant mistakes in the source, one 
 
 NOTES.md, "Tests of the tools", says what came out.
 
-The tools have tests of their own: `bash tools/selftest.sh FOLDER`, in WSL, where FOLDER is that of [Hard Hitter Tennis's decompilation](https://github.com/lemiur/hard-hitter-tennis-decomp), the project they come from. They need that game's executable in its `orig/`, and its compiler: `ee-gcc2.96` with the assembler of `ee-gcc2.9-991111`, beside each other.
+The tools have tests of their own: `bash tools/selftest.sh FOLDER`, in WSL, where FOLDER is that of [Hard Hitter Tennis's decompilation](https://github.com/Byrgenwerth-Labs/hard-hitter-tennis-decomp), the project they come from. They need that game's executable in its `orig/`, and its compiler: `ee-gcc2.96` with the assembler of `ee-gcc2.9-991111`, beside each other.
 
-## Credits
+</details>
+<details>
+<summary><b>Credits</b></summary>
 
-The tools come from the earlier projects of the same series, [Hard Hitter Tennis](https://github.com/lemiur/hard-hitter-tennis-decomp) first.
+The tools come from the earlier projects of the same series, [Hard Hitter Tennis](https://github.com/Byrgenwerth-Labs/hard-hitter-tennis-decomp) first.
+
+</details>
+<details>
+<summary><b>Disclaimer</b></summary>
+
+No executable, picture, sound or other file of the game is in this repository, and neither is a compiler. You need your own copy of the game. The texts and tables that stand in the code are here, because the source doesn't match without them. They belong to their owners.
+This is an unofficial project, not connected with the game's developer or publisher, or with anybody whose name it uses.
+
+Rights holders who have a concern about this repository can write to the e-mail address on
+[the organization's GitHub profile](https://github.com/Byrgenwerth-Labs).
+
+</details>
+</td>
+</tr>
+</table>
