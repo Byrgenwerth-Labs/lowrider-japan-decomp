@@ -132,7 +132,7 @@ A function counts as matched when its length and every instruction are identical
 
 <img src="docs/status.svg" alt="Progress map" width="780">
 
-<sub>Left: every function in address order; green is matched, yellow-green is open. Right: every source file, sized by its functions, filled from the bottom with its matched share. Grey is assembly in the original, which is counted apart. `python tools/status_chart.py` redraws it from `config/functions.csv` and `notes/open/`.</sub>
+<sub>Left: every function in address order; green is matched, yellow-green is open. Right: every source file, sized by its functions, filled from the bottom with its matched share. Grey is assembly in the original, which is counted apart. `python tools/status_chart.py` redraws it from `config/functions.csv` and `notes/open/`. `python tools/progress_report.py FILE` writes the same figures as an objdiff report, which [ByteMatch](https://bytematch.dev) reads.</sub>
 
 <!-- status:figures -->3,391 of 3,407 functions matched (99.53%), 562,808 of 570,652 bytes (98.63%).
 
