@@ -146,7 +146,7 @@ Finished are:
 - **It is C, not C++:** every file is a `.c`, no name is mangled, and each object has `__gnu_compiled_c`.
 - **Two sources are included by others:** `prog/1test/1sndnum.inc` by `1sndsub.c`, and `prog/menu/cursor.c`, here `cursor.inc`, by `4tuneshop.c`.
 - **Three headers have code:** `baselib/util/mathu.h`, `baselib/util/quaternion.h` and `baselib/sysv/sg.h`, nine inline functions altogether. 27 functions have instructions on lines of these headers. The records don't name inline functions, so the names in `src/` are ours.
-- **Left out:** Sony's libraries (their versions stand in the file: 2.4.0 to 2.4.3), newlib and GCC's library behind the game's code, and 13,872 bytes of programs for vector unit 1.
+- **Left out:** Sony's libraries (their versions stand in the file: 2.4.0 to 2.4.3), newlib and GCC's library behind the game's code. The 13,872 bytes for vector unit 1 are in `vu/`.
 - **Texts are Japanese,** in EUC-JP: 357 of the 415 texts with such characters can be read as EUC and hold 3,846 kana; read as Shift-JIS they hold one. The files here are UTF-8, and the tools convert.
 - **Types:** 988, and 4,789 of 4,789 checks of sizes and offsets pass with the headers here. `sceVu0FVECTOR`, `sceVu0FMATRIX`, `StVector4`, `StQuat`, `StMatrix`, `StFaceParam` and `StGIFTAG` lie on multiples of 16: copies of them are `ld`/`sd` without the unaligned forms.
 - **The date:** ExScreenSave has the text "Nov 12 2002", which is `__DATE__` of its compilation. The disc's date is a day earlier.
